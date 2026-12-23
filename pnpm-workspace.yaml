@@ -4,3 +4,7 @@ packages:
 
 # React Native's Metro bundler and CocoaPods autolinking expect a flat node_modules.
 nodeLinker: hoisted
+
+# Install scripts pnpm may run (everything else is blocked by default).
+allowBuilds:
+  esbuild: true # drizzle-kit's bundler; downloads its platform binary

@@ -10,7 +10,10 @@ React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · Ty
 - pnpm `nodeLinker: hoisted`: all deps live in the ROOT `node_modules`; Android Gradle paths point there (`android/settings.gradle`, `android/app/build.gradle`).
 - From the repo root: `pnpm start | ios | android | pods | lint | typecheck | test`.
 - Styling: NativeWind classNames with colour tokens (`bg-background`, `text-muted`, `bg-primary`…) from `src/ui/theme/palette.ts`; use `useTheme().palette` where a JS colour is needed (icons, navigation).
-- Tests: Jest in `apps/mobile`, Vitest in `packages/shared`.
+- Tests: Jest in `apps/mobile`, Vitest in `packages/shared`. Repository tests use `createTestDatabase()` (sql.js, real SQLite, migrated + seeded).
+- DB: schema in `src/db/schema.ts` → `pnpm --filter @spendwise/mobile db:generate` → commit the new migration in `src/db/migrations/`. Drizzle talks to op-sqlite via `sqlite-proxy` (`src/db/createDatabase.ts`); don't switch to `drizzle-orm/op-sqlite` (incompatible with op-sqlite v19).
+- Month/day queries filter on `local_date` (YYYY-MM-DD, user's local day), not `occurred_at`.
+- Data access in components goes through the TanStack Query hooks in `src/features/expenses/hooks.ts`.
 
 ## Conventions
 - Money is always an integer in minor units (`amount_minor`); never floats. Format only at display time via `src/lib/money.ts`.

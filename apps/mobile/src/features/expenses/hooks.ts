@@ -1,0 +1,104 @@
+import { useMemo } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useExpenseRepository } from '../../db/DatabaseProvider';
+import type { CategoryRow } from '../../db/schema';
+import type { ExpenseInput } from './types';
+
+export const expenseKeys = {
+  all: ['expenses'] as const,
+  month: (monthKey: string) => ['expenses', 'month', monthKey] as const,
+  summary: (monthKey: string) => ['expenses', 'summary', monthKey] as const,
+  recent: (limit: number) => ['expenses', 'recent', limit] as const,
+  detail: (id: string) => ['expenses', 'detail', id] as const,
+};
+
+export const categoryKeys = { all: ['categories'] as const };
+
+export function useMonthExpenses(monthKey: string) {
+  const repository = useExpenseRepository();
+  return useQuery({
+    queryKey: expenseKeys.month(monthKey),
+    queryFn: () => repository.listByMonth(monthKey),
+  });
+}
+
+export function useMonthSummary(monthKey: string) {
+  const repository = useExpenseRepository();
+  return useQuery({
+    queryKey: expenseKeys.summary(monthKey),
+    queryFn: () => repository.monthSummary(monthKey),
+  });
+}
+
+export function useRecentExpenses(limit = 5) {
+  const repository = useExpenseRepository();
+  return useQuery({
+    queryKey: expenseKeys.recent(limit),
+    queryFn: () => repository.listRecent(limit),
+  });
+}
+
+export function useExpense(id: string) {
+  const repository = useExpenseRepository();
+  return useQuery({
+    queryKey: expenseKeys.detail(id),
+    // TanStack Query doesn't allow `undefined` as data, so "not found" is null.
+    queryFn: async () => (await repository.getById(id)) ?? null,
+  });
+}
+
+export function useCategories() {
+  const repository = useExpenseRepository();
+  const query = useQuery({
+    queryKey: categoryKeys.all,
+    queryFn: () => repository.listCategories(),
+  });
+  const byId = useMemo(
+    () => new Map<string, CategoryRow>((query.data ?? []).map(category => [category.id, category])),
+    [query.data],
+  );
+  return { categories: query.data ?? [], byId, isLoading: query.isLoading };
+}
+
+/** Every write invalidates all expense queries: lists, summaries and details refresh. */
+function useInvalidateExpenses() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+}
+
+export function useCreateExpense() {
+  const repository = useExpenseRepository();
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: (input: ExpenseInput) => repository.create(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateExpense() {
+  const repository = useExpenseRepository();
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Partial<ExpenseInput> }) =>
+      repository.update(id, patch),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteExpense() {
+  const repository = useExpenseRepository();
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: (id: string) => repository.softDelete(id),
+    onSuccess: invalidate,
+  });
+}
+
+export function useRestoreExpense() {
+  const repository = useExpenseRepository();
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: (id: string) => repository.restore(id),
+    onSuccess: invalidate,
+  });
+}

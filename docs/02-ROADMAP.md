@@ -28,15 +28,20 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 **Demo:** a blank app with tabs running on your physical Android phone and iPhone.
 
 ## Phase 1 — Core expense tracking, no AI (Weeks 2–3)
-- [ ] Drizzle + op-sqlite schema, migrations (`babel-plugin-inline-import` for `.sql`), seed default categories
-- [ ] TanStack Query hooks over the repositories; writes invalidate query keys
-- [ ] `react-native-mmkv` for settings + Zustand persistence
-- [ ] `lib/money.ts` (minor units, INR formatting with `Intl.NumberFormat('en-IN')`), `lib/dates.ts`
-- [ ] Expense repository: create / update / soft-delete / list by month / aggregates
-- [ ] Manual add-expense screen (amount keypad, category grid, date picker, note)
-- [ ] Transactions list (FlashList, grouped by day, swipe to delete + undo snackbar)
-- [ ] Home dashboard: month total, top categories (simple at first)
-- [ ] Unit tests for money, dates and the repository
+- [x] Drizzle schema + drizzle-kit migrations (`babel-plugin-inline-import` for `.sql`), own migration runner, idempotent category seeding
+- [x] op-sqlite connected through drizzle's `sqlite-proxy` driver (drizzle 0.45's op-sqlite driver doesn't match op-sqlite v19)
+- [x] TanStack Query hooks over the repository; writes invalidate `['expenses']`; `networkMode: 'always'` for local data
+- [x] `react-native-mmkv` + Zustand persist for settings (currency, last payment method)
+- [x] `lib/money.ts`, `lib/dates.ts` (local-day keys), `lib/id.ts` (UUID v7)
+- [x] Expense repository: create / update / soft-delete / restore / list by month / recent / SQL aggregates
+- [x] Add & edit screen: amount keypad, category grid, Today/Yesterday/date picker, payment chips, merchant, note
+- [x] Transactions: month switcher, FlashList grouped by day with day totals, swipe to delete + Undo snackbar
+- [x] Expense detail: edit, delete (with Undo)
+- [x] Home dashboard: month total, income, top categories with bars, recent 5
+- [x] Unit tests (80): money, dates, ids, keypad, grouping, migrations, and the repository against **real SQLite (sql.js) in Jest**
+- [x] Builds verified: iOS simulator (launches, migrates, home renders) ✅, Android APK ✅
+- [ ] Tap through add → edit → delete on a real phone (not yet tested by hand)
+- [ ] Haptics on save (`react-native-haptic-feedback`), moved to Phase 5 polish
 
 **Demo:** a fully usable offline manual expense tracker. *This alone should feel good to use.*
 

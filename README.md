@@ -18,6 +18,12 @@ pnpm android       # Android emulator / USB device
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
+### Troubleshooting
+
+- **Red screen / "500" / "Unable to resolve module …"**: Metro is serving stale config. Run only **one** Metro, and restart it with `pnpm start --reset-cache` after any change to `babel.config.js` or `metro.config.js`. If `pnpm android` ever offers port 8082 because 8081 is busy, say no: stop the old Metro instead (`lsof -ti tcp:8081,tcp:8082 | xargs kill`).
+- **Physical Android phone can't reach Metro**: `adb reverse tcp:8081 tcp:8081` (the CLI normally does this for you).
+- **iOS build fails after adding a library**: `pnpm pods`, then rebuild.
+
 | Workspace | What |
 |---|---|
 | `apps/mobile` | React Native CLI app (`com.spendwiseai.app`) |

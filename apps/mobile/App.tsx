@@ -5,16 +5,24 @@ import { StatusBar, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { DatabaseProvider } from './src/db/DatabaseProvider';
+import { queryClient } from './src/lib/queryClient';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { createNavigationTheme } from './src/navigation/theme';
-import { ThemeProvider, useTheme } from './src/ui';
+import { SnackbarHost, ThemeProvider, useTheme } from './src/ui';
 
 export default function App() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <AppNavigation />
+          <QueryClientProvider client={queryClient}>
+            <DatabaseProvider>
+              <AppNavigation />
+              <SnackbarHost />
+            </DatabaseProvider>
+          </QueryClientProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

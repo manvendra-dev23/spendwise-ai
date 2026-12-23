@@ -21,7 +21,9 @@ export function RootNavigator() {
         <Stack.Screen
           name="AddManual"
           component={AddManualScreen}
-          options={{ title: 'Add expense' }}
+          options={({ route }) => ({
+            title: route.params?.expenseId ? 'Edit expense' : 'Add expense',
+          })}
         />
       </Stack.Group>
       <Stack.Screen

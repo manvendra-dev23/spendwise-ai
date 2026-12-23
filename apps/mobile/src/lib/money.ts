@@ -84,3 +84,15 @@ export function formatMoney(amountMinor: number, options: FormatMoneyOptions = {
   const fractionDigits = decimals === 'auto' && isWhole ? 0 : digits;
   return getFormatter(locale, currency, fractionDigits).format(amountMinor / divisor);
 }
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  INR: '₹',
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+  JPY: '¥',
+};
+
+export function currencySymbol(currency: string): string {
+  return CURRENCY_SYMBOLS[currency.toUpperCase()] ?? `${currency.toUpperCase()} `;
+}

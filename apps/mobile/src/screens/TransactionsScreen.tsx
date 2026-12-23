@@ -1,14 +1,136 @@
-import React from 'react';
-import { EmptyState, Screen } from '../ui';
+import React, { useCallback, useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { FlashList, type ListRenderItem } from '@shopify/flash-list';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Trash2 } from 'lucide-react-native';
+import { ExpenseRow } from '../features/expenses/components/ExpenseRow';
+import { MonthSwitcher } from '../features/expenses/components/MonthSwitcher';
+import { groupByDay, type TransactionListItem } from '../features/expenses/grouping';
+import { useCategories, useMonthExpenses, useMonthSummary } from '../features/expenses/hooks';
+import { useDeleteWithUndo } from '../features/expenses/useDeleteWithUndo';
+import type { Expense } from '../features/expenses/types';
+import type { CategoryRow } from '../db/schema';
+import { formatDayLabel, toMonthKey } from '../lib/dates';
+import { formatMoney } from '../lib/money';
+import { Button, EmptyState, useTheme } from '../ui';
 
-export function TransactionsScreen() {
+function DeleteAction() {
+  const { palette } = useTheme();
   return (
-    <Screen title="Transactions">
-      <EmptyState
-        emoji="🧾"
-        title="No transactions yet"
-        body="Everything you log by voice or by hand shows up here, grouped by day."
-      />
-    </Screen>
+    <View className="w-24 items-center justify-center bg-danger">
+      <Trash2 color={palette['primary-foreground']} size={22} />
+    </View>
   );
 }
+
+const renderDeleteAction = () => <DeleteAction />;
+
+interface SwipeableExpenseRowProps {
+  expense: Expense;
+  category: CategoryRow | undefined;
+  onOpen: (expense: Expense) => void;
+  onDelete: (id: string) => void;
+}
+
+/** Swipe left to delete (soft delete + Undo snackbar). */
+function SwipeableExpenseRow({ expense, category, onOpen, onDelete }: SwipeableExpenseRowProps) {
+  return (
+    <ReanimatedSwipeable
+      friction={2}
+      rightThreshold={80}
+      overshootRight={false}
+      renderRightActions={renderDeleteAction}
+      onSwipeableOpen={() => onDelete(expense.id)}
+    >
+      <View className="px-5">
+        <ExpenseRow expense={expense} category={category} onPress={onOpen} />
+      </View>
+    </ReanimatedSwipeable>
+  );
+}
+
+export function TransactionsScreen() {
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const [monthKey, setMonthKey] = useState(() => toMonthKey(new Date()));
+  const { data: expenses = [], isLoading } = useMonthExpenses(monthKey);
+  const { data: summary } = useMonthSummary(monthKey);
+  const { byId } = useCategories();
+  const deleteWithUndo = useDeleteWithUndo();
+
+  const items = useMemo(() => groupByDay(expenses), [expenses]);
+  const now = useMemo(() => new Date(), []);
+
+  const openExpense = useCallback(
+    (expense: Expense) => navigation.navigate('ExpenseDetail', { id: expense.id }),
+    [navigation],
+  );
+
+  const renderItem: ListRenderItem<TransactionListItem> = useCallback(
+    ({ item }) => {
+      if (item.kind === 'header') {
+        return (
+          <View className="flex-row items-center justify-between bg-background px-5 pb-1 pt-5">
+            <Text className="text-sm font-semibold uppercase tracking-wider text-muted">
+              {formatDayLabel(item.dateKey, now)}
+            </Text>
+            <Text className="text-sm text-muted" style={{ fontVariant: ['tabular-nums'] }}>
+              {item.spentMinor > 0 ? formatMoney(item.spentMinor) : ''}
+              {item.incomeMinor > 0 ? `  +${formatMoney(item.incomeMinor)}` : ''}
+            </Text>
+          </View>
+        );
+      }
+      return (
+        <SwipeableExpenseRow
+          expense={item.expense}
+          category={byId.get(item.expense.categoryId)}
+          onOpen={openExpense}
+          onDelete={deleteWithUndo}
+        />
+      );
+    },
+    [byId, now, openExpense, deleteWithUndo],
+  );
+
+  return (
+    <View className="flex-1 bg-background" style={{ paddingTop: insets.top + 16 }}>
+      <View className="gap-4 px-5 pb-2">
+        <Text className="text-3xl font-bold text-foreground">Transactions</Text>
+        <MonthSwitcher monthKey={monthKey} onChange={setMonthKey} />
+        {summary && expenses.length > 0 ? (
+          <Text className="text-center text-sm text-muted">
+            Spent {formatMoney(summary.spentMinor)}
+            {summary.incomeMinor > 0 ? ` · Received ${formatMoney(summary.incomeMinor)}` : ''}
+          </Text>
+        ) : null}
+      </View>
+
+      {!isLoading && items.length === 0 ? (
+        <View className="px-5 pt-6">
+          <EmptyState
+            emoji="🧾"
+            title="Nothing this month"
+            body="Expenses you log by voice or by hand show up here, grouped by day."
+          >
+            <Button label="Add an expense" onPress={() => navigation.navigate('AddManual')} />
+          </EmptyState>
+        </View>
+      ) : (
+        <FlashList
+          data={items}
+          renderItem={renderItem}
+          keyExtractor={item => item.key}
+          getItemType={item => item.kind}
+          contentContainerStyle={styles.listContent}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  listContent: { paddingBottom: 32 },
+});

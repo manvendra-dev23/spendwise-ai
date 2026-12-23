@@ -17,6 +17,8 @@ const monorepoRoot = path.resolve(projectRoot, '../..');
 const config = {
   watchFolders: [monorepoRoot],
   resolver: {
+    // drizzle-kit migrations import .sql files (inlined by babel-plugin-inline-import).
+    sourceExts: [...getDefaultConfig(projectRoot).resolver.sourceExts, 'sql'],
     nodeModulesPaths: [
       path.resolve(projectRoot, 'node_modules'),
       path.resolve(monorepoRoot, 'node_modules'),

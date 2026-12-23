@@ -1,38 +1,114 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { formatMoney } from '../lib/money';
+import { ExpenseRow } from '../features/expenses/components/ExpenseRow';
+import { useCategories, useMonthSummary, useRecentExpenses } from '../features/expenses/hooks';
 import { greetingFor } from '../lib/greeting';
-import { Button, Card, Screen } from '../ui';
+import { toMonthKey } from '../lib/dates';
+import { formatMoney } from '../lib/money';
+import { Button, Card, Screen, SectionLabel } from '../ui';
+
+const TOP_CATEGORY_COUNT = 4;
 
 export function HomeScreen() {
   const navigation = useNavigation();
+  const monthKey = toMonthKey(new Date());
+  const { data: summary } = useMonthSummary(monthKey);
+  const { data: recent = [] } = useRecentExpenses(5);
+  const { byId } = useCategories();
+
+  const spent = summary?.spentMinor ?? 0;
+  const transactionCount = (summary?.expenseCount ?? 0) + (summary?.incomeCount ?? 0);
+  const topCategories = (summary?.byCategory ?? []).slice(0, TOP_CATEGORY_COUNT);
+  const openExpense = (id: string) => navigation.navigate('ExpenseDetail', { id });
 
   return (
     <Screen title={greetingFor(new Date())} subtitle="Here's your month so far">
       <Card>
-        <Text className="text-sm font-medium uppercase tracking-wider text-muted">This month</Text>
+        <SectionLabel>Spent this month</SectionLabel>
         <Text
-          className="mt-2 text-5xl font-bold text-foreground"
+          className="text-5xl font-bold text-foreground"
           style={{ fontVariant: ['tabular-nums'] }}
         >
-          {formatMoney(0)}
+          {formatMoney(spent)}
         </Text>
-        <Text className="mt-1 text-base text-muted">0 transactions</Text>
+        <Text className="mt-1 text-base text-muted">
+          {transactionCount} {transactionCount === 1 ? 'transaction' : 'transactions'}
+          {summary && summary.incomeMinor > 0
+            ? ` · ${formatMoney(summary.incomeMinor)} received`
+            : ''}
+        </Text>
       </Card>
 
-      <Card className="gap-3">
-        <Text className="text-lg font-semibold text-foreground">Just say it 🎙️</Text>
-        <Text className="text-base leading-6 text-muted">
-          Tap the mic and say something like{' '}
-          <Text className="italic text-foreground">“Spent 450 on lunch at Swiggy”</Text>.
-        </Text>
-        <Button
-          label="Add manually instead"
-          variant="secondary"
-          onPress={() => navigation.navigate('AddManual')}
-        />
-      </Card>
+      {topCategories.length > 0 ? (
+        <Card className="gap-4">
+          <SectionLabel>Top categories</SectionLabel>
+          {topCategories.map(total => {
+            const category = byId.get(total.categoryId);
+            const share = spent > 0 ? total.totalMinor / spent : 0;
+            return (
+              <View key={total.categoryId} className="gap-2">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-base text-foreground">
+                    {category?.emoji} {category?.name ?? total.categoryId}
+                  </Text>
+                  <Text
+                    className="text-base font-semibold text-foreground"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    {formatMoney(total.totalMinor)}
+                  </Text>
+                </View>
+                <View className="h-2 overflow-hidden rounded-full bg-surface-muted">
+                  <View
+                    className="h-2 rounded-full"
+                    style={{
+                      width: `${Math.max(share * 100, 2)}%`,
+                      backgroundColor: category?.color,
+                    }}
+                  />
+                </View>
+              </View>
+            );
+          })}
+        </Card>
+      ) : null}
+
+      {recent.length > 0 ? (
+        <Card className="py-3">
+          <View className="flex-row items-center justify-between">
+            <SectionLabel>Recent</SectionLabel>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={12}
+              onPress={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
+            >
+              <Text className="mb-2 text-sm font-semibold text-primary">See all</Text>
+            </Pressable>
+          </View>
+          {recent.map(expense => (
+            <ExpenseRow
+              key={expense.id}
+              expense={expense}
+              category={byId.get(expense.categoryId)}
+              onPress={() => openExpense(expense.id)}
+            />
+          ))}
+        </Card>
+      ) : (
+        <Card className="gap-3">
+          <Text className="text-lg font-semibold text-foreground">Just say it 🎙️</Text>
+          <Text className="text-base leading-6 text-muted">
+            Tap the mic and say something like{' '}
+            <Text className="italic text-foreground">“Spent 450 on lunch at Swiggy”</Text>.
+          </Text>
+          <Button
+            label="Add manually instead"
+            variant="secondary"
+            onPress={() => navigation.navigate('AddManual')}
+          />
+        </Card>
+      )}
     </Screen>
   );
 }

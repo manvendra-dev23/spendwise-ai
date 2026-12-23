@@ -28,7 +28,7 @@
 |---|---|---|---|
 | Framework | **React Native CLI (`@react-native-community/cli`), latest stable RN, TypeScript strict, New Architecture (default since RN 0.76), Hermes** | Full ownership of the native `ios/` and `android/` projects: you learn Xcode, Gradle, CocoaPods, signing and native modules first-hand. No dependency on Expo tooling | Expo + EAS (faster to ship, less native exposure), Flutter (not React) |
 | Navigation | **React Navigation 7** (native stack + bottom tabs; classic API with typed param lists in `src/navigation/types.ts`) | The standard RN navigation library; native screen transitions; deep-link config | Expo Router (needs Expo), react-native-navigation (Wix; heavier native setup) |
-| Local DB | **SQLite via `@op-engineering/op-sqlite` + Drizzle ORM** | Relational data that needs aggregations (`SUM … GROUP BY category, month`) for charts; JSI-based, so it's very fast; Drizzle gives a typed schema and migrations (`drizzle-orm/op-sqlite`) | WatermelonDB (more complex, sync built in), Realm (deprecated by MongoDB), AsyncStorage (key-value, can't aggregate) |
+| Local DB | **SQLite via `@op-engineering/op-sqlite` + Drizzle ORM** | Relational data that needs aggregations (`SUM … GROUP BY category, month`) for charts; JSI-based, so it's very fast; Drizzle gives a typed schema and migrations. Connected through drizzle's `sqlite-proxy` driver with a 10-line executor, because drizzle 0.45's own op-sqlite driver targets an older op-sqlite API; the same executor interface lets Jest run real SQLite via sql.js | WatermelonDB (more complex, sync built in), Realm (deprecated by MongoDB), AsyncStorage (key-value, can't aggregate) |
 | Reading DB data in the UI | **TanStack Query hooks over repositories**; every write invalidates the matching query keys | One caching/loading model for local *and* remote data; easy to explain | op-sqlite `reactiveExecute` (built-in live queries), a custom event emitter |
 | Key-value store | **MMKV (`react-native-mmkv`)** | Synchronous and very fast; holds settings, onboarding flags, Zustand persistence | AsyncStorage (async and slower) |
 | Secrets on device | **`react-native-keychain`** (iOS Keychain / Android Keystore) | Encrypted storage for the device token | MMKV is not meant for secrets |
@@ -207,8 +207,10 @@ expenses {
   merchant        TEXT NULL
   note            TEXT NULL
   payment_method  TEXT NULL      // 'upi' | 'cash' | 'card' | 'other'
-  occurred_at     TEXT           // ISO-8601 UTC
-  tz              TEXT           // 'Asia/Kolkata' (to group by the user's local day)
+  occurred_at     TEXT           // ISO-8601 UTC (exact instant)
+  local_date      TEXT           // '2026-12-24': the user's calendar day. SQLite has no
+                                 //  timezone support, so month/day filters use this column
+  tz              TEXT           // 'Asia/Kolkata' (timezone at entry time)
   source          TEXT           // 'voice' | 'manual'
   raw_transcript  TEXT NULL
   parse_status    TEXT           // 'llm' | 'local' | 'manual' | 'needs_review'
@@ -226,7 +228,7 @@ Indexes: `expenses(occurred_at)`, `expenses(category_id, occurred_at)`, `expense
 - **Integer minor units:** `0.1 + 0.2 !== 0.3` in JavaScript. Floats make money totals drift.
 - **UUID v7:** you can create IDs offline with no server, and they sort by creation time.
 - **Soft delete:** enables "Undo" snackbars and makes future sync possible (you can't sync a row that no longer exists).
-- **Migrations:** `drizzle-kit generate` (driver: op-sqlite) produces SQL files. They're bundled via `babel-plugin-inline-import`, and the app runs them on startup through `useMigrations` from `drizzle-orm/op-sqlite/migrator`, behind the splash screen. Never edit a migration after you've shipped it.
+- **Migrations:** `pnpm db:generate` (drizzle-kit, `driver: 'expo'` only to emit a bundle-able `migrations.js`) produces SQL files. They're inlined via `babel-plugin-inline-import`, and `src/db/migrate.ts` applies pending ones on startup, each in a transaction, recording them in `__migrations`. Never edit a migration after you've shipped it.
 
 ---
 
