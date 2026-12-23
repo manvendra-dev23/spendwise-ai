@@ -84,3 +84,25 @@ export function formatDayLabel(dateKey: string, now: Date, locale = 'en-IN'): st
     ...(sameYear ? {} : { year: 'numeric' }),
   }).format(date);
 }
+
+/** `dateKey` moved by `days` calendar days ("2026-12-31" + 1 -> "2027-01-01"). */
+export function addDaysToKey(dateKey: string, days: number): string {
+  const date = dateFromKey(dateKey);
+  date.setDate(date.getDate() + days);
+  return toLocalDateKey(date);
+}
+
+/**
+ * ISO 8601 with the device's UTC offset, e.g. "2026-12-23T13:00:00+05:30".
+ * The API wants the user's wall-clock time *and* offset to resolve "yesterday".
+ */
+export function toIsoWithOffset(date: Date): string {
+  const offsetMinutes = -date.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMinutes);
+  return (
+    `${toLocalDateKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(
+      date.getSeconds(),
+    )}` + `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
+  );
+}

@@ -8,3 +8,9 @@ nodeLinker: hoisted
 # Install scripts pnpm may run (everything else is blocked by default).
 allowBuilds:
   esbuild: true # drizzle-kit's bundler; downloads its platform binary
+  workerd: true # Cloudflare's local Workers runtime (wrangler dev); downloads its platform binary
+
+# Local fixes to dependencies, re-applied on every install. Remove each once fixed upstream.
+patchedDependencies:
+  # Codegen runs `find` on the app path unquoted; breaks when the path has a space.
+  react-native@0.89.1: patches/react-native@0.89.1.patch

@@ -7,6 +7,8 @@ import {
   toLocalDateKey,
   toMonthKey,
   withDay,
+  addDaysToKey,
+  toIsoWithOffset,
 } from '../dates';
 
 // Dates are built with local-time constructors, so these tests pass in any timezone.
@@ -62,5 +64,21 @@ describe('labels', () => {
 
   it('formats a month label', () => {
     expect(formatMonthLabel('2026-12')).toBe('December 2026');
+  });
+});
+
+describe('addDaysToKey', () => {
+  it('crosses month and year boundaries', () => {
+    expect(addDaysToKey('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDaysToKey('2026-03-01', -1)).toBe('2026-02-28');
+  });
+});
+
+describe('toIsoWithOffset', () => {
+  it('formats wall-clock time with the device offset and round-trips to the same instant', () => {
+    const date = new Date(2026, 11, 23, 13, 5, 9);
+    const iso = toIsoWithOffset(date);
+    expect(iso).toMatch(/^2026-12-23T13:05:09[+-]\d{2}:\d{2}$/);
+    expect(new Date(iso).getTime()).toBe(date.getTime());
   });
 });

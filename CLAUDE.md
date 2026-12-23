@@ -3,7 +3,7 @@
 Voice-first expense tracker. The full plan is in `docs/` (start with docs/01-ARCHITECTURE.md and docs/02-ROADMAP.md).
 
 ## Stack
-React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · TypeScript strict · React Navigation 7 · NativeWind · Reanimated · op-sqlite + Drizzle (reads via TanStack Query; writes invalidate keys) · MMKV · react-native-keychain · react-native-permissions · react-native-config · Zustand · Zod · Victory Native XL (Skia) · FlashList · Notifee · Fastlane. Native modules are Turbo Modules (TS spec + Codegen), never old bridge `RCTBridgeModule`. Backend: Cloudflare Worker + Hono in `apps/api`. Shared Zod schemas in `packages/shared`. pnpm workspaces.
+React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · TypeScript strict · React Navigation 7 · NativeWind · Reanimated · op-sqlite + Drizzle (reads via TanStack Query; writes invalidate keys) · MMKV · react-native-keychain · react-native-haptic-feedback · Zustand · Zod · Victory Native XL (Skia) · FlashList · Notifee · Fastlane. Native modules are Turbo Modules (TS spec + Codegen), never old bridge `RCTBridgeModule`. Backend: Cloudflare Worker + Hono in `apps/api`. Shared Zod schemas in `packages/shared`. pnpm workspaces.
 
 ## Layout & commands
 - App ID: `com.spendwiseai.app` (both platforms). RN 0.89, React Navigation 7 classic API with typed param lists in `src/navigation/types.ts`.
@@ -14,6 +14,10 @@ React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · Ty
 - DB: schema in `src/db/schema.ts` → `pnpm --filter @spendwise/mobile db:generate` → commit the new migration in `src/db/migrations/`. Drizzle talks to op-sqlite via `sqlite-proxy` (`src/db/createDatabase.ts`); don't switch to `drizzle-orm/op-sqlite` (incompatible with op-sqlite v19).
 - Month/day queries filter on `local_date` (YYYY-MM-DD, user's local day), not `occurred_at`.
 - Data access in components goes through the TanStack Query hooks in `src/features/expenses/hooks.ts`.
+- API (`apps/api`): Hono app in `src/app.ts` (`createApp({ createProvider })` for tests); `pnpm api:dev` (wrangler on :8787; phone needs `pnpm api:reverse`), `pnpm api:deploy`, `pnpm eval` (live Gemini eval; key from `apps/api/.dev.vars`). Bump `PROMPT_VERSION` on every prompt change. Keep `src/parse/jsonSchema.ts` in sync with `ParsedExpense` (a test enforces it). Never log transcripts.
+- LLM contract: amounts in major units (app converts to minor), `date` is the user's local `YYYY-MM-DD`.
+- Speech: Turbo Module spec `apps/mobile/src/specs/NativeSpendwiseSpeech.ts` (Codegen via `codegenConfig` in apps/mobile/package.json); iOS `ios/SpendWiseAI/Speech/` (Swift + ObjC++ wrapper), Android `android/app/src/main/java/com/spendwiseai/app/speech/` (registered in `MainApplication.kt`). Change the spec → `pnpm pods` + rebuild both. JS goes through `src/features/voice/speechService.ts`.
+- `patches/` holds `pnpm patch` fixes to dependencies (registered in `pnpm-workspace.yaml`); recreate them when upgrading the patched package.
 
 ## Conventions
 - Money is always an integer in minor units (`amount_minor`); never floats. Format only at display time via `src/lib/money.ts`.
@@ -22,7 +26,7 @@ React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · Ty
 - Only repositories (`src/features/*/repository.ts`) touch the DB; only `src/services/api` touches the network.
 - Screens in `src/screens/` stay thin; logic lives in `src/features/*`; navigation in `src/navigation/`.
 - Validate every network response and every LLM output with the Zod schemas from `packages/shared`.
-- Never put provider API keys in the mobile app or in `.env` files (react-native-config values ship in the binary).
+- Never put provider API keys in the mobile app or in env files: everything in the app binary is extractable. App config is `apps/mobile/src/config.ts` (no secrets). Worker secrets: `wrangler secret put` / `apps/api/.dev.vars` (gitignored).
 - Never commit keystores, `gradle.properties` with passwords, or `.env.production` secrets.
 - After adding a library with native code: `pnpm pods` (runs `pod install`; CocoaPods comes from Homebrew, not the Gemfile/system Ruby), and rebuild both platforms. Edit Info.plist / AndroidManifest directly for permissions. iOS uses CocoaPods, not Swift Package Manager.
 - Changing `babel.config.js` or `metro.config.js` needs `pnpm start --reset-cache`.

@@ -35,6 +35,10 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SpendWise AI listens only while you hold the mic button, to turn what you say into an expense.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Your words are converted to text (on your device when supported) so SpendWise AI can log the expense you describe.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>RCTUseAssetCatalog</key>

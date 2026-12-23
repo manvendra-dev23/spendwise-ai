@@ -2217,6 +2217,54 @@ PODS:
     - ReactNativeDependencies
     - RNWorklets (>= 0.8.0)
     - Yoga
+  - RNKeychain (11.0.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-FabricImage
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
+  - RNReactNativeHapticFeedback (3.0.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-FabricImage
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - RNReanimated (4.8.1):
     - hermes-engine
     - RCTRequired
@@ -2599,6 +2647,8 @@ DEPENDENCIES:
   - ReactNativeDependencies (from `../../../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec`)
   - "RNDateTimePicker (from `../../../node_modules/@react-native-community/datetimepicker`)"
   - RNGestureHandler (from `../../../node_modules/react-native-gesture-handler`)
+  - RNKeychain (from `../../../node_modules/react-native-keychain`)
+  - RNReactNativeHapticFeedback (from `../../../node_modules/react-native-haptic-feedback`)
   - RNReanimated (from `../../../node_modules/react-native-reanimated`)
   - RNScreens (from `../../../node_modules/react-native-screens`)
   - RNSVG (from `../../../node_modules/react-native-svg`)
@@ -2794,6 +2844,10 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/@react-native-community/datetimepicker"
   RNGestureHandler:
     :path: "../../../node_modules/react-native-gesture-handler"
+  RNKeychain:
+    :path: "../../../node_modules/react-native-keychain"
+  RNReactNativeHapticFeedback:
+    :path: "../../../node_modules/react-native-haptic-feedback"
   RNReanimated:
     :path: "../../../node_modules/react-native-reanimated"
   RNScreens:
@@ -2895,11 +2949,13 @@ SPEC CHECKSUMS:
   React-viewtransitionnativemodule: 72d1d4fe11595ea44d979af7618501a081a1c5f7
   React-webperformancenativemodule: 2ffd7e5048d09d10fa105b0b3e46248de42549d8
   ReactAppDependencyProvider: ba0e4cd45ffe1042f507906dd1527471e8d01553
-  ReactCodegen: a239104c0fb44b950639f6979b42aad67521ecd8
+  ReactCodegen: 9d4e1a094383b3098b04f702cca22997ffbda5fa
   ReactCommon: 08a74d480097e3f7e21006b77f4c6d37b1f73e57
   ReactNativeDependencies: 890532ff89b1599792ad71429ec6a2b4f47a5907
   RNDateTimePicker: 8abb698916485ae939494d478b1e6ec748c753a9
   RNGestureHandler: aabc5140ff1f537adc2baa042c484e74ae794293
+  RNKeychain: df60a54b024b77a5eee67aeb2d2a2d5817b516a7
+  RNReactNativeHapticFeedback: 70faf51bbeac06075a1d466239fb563f150c5de4
   RNReanimated: af41aec3cc11a2c536b32757d63f5ba845e70132
   RNScreens: e3f237337e7a16bf6bf1ab02323207b8a82d3688
   RNSVG: 8a159b4b930e2b0f466dfc1d52fa5c38963c5eb6

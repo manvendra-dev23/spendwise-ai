@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORY_IDS, DEFAULT_CATEGORIES } from "../categories";
-import { ParseRequest, ParseResponse } from "../schemas";
+import { ParseRequest, ParseResponse, RegisterDeviceRequest } from "../schemas";
 
 const validExpense = {
   type: "expense",
@@ -9,7 +9,7 @@ const validExpense = {
   category: "food",
   merchant: "Swiggy",
   note: "lunch",
-  occurredAt: "2026-12-23T13:00:00+05:30",
+  date: "2026-12-23",
   paymentMethod: "upi",
   confidence: 0.92,
 };
@@ -50,12 +50,14 @@ describe("ParseResponse", () => {
     }
   });
 
-  it("rejects dates without a timezone offset", () => {
-    const result = ParseResponse.safeParse({
-      isExpense: true,
-      expenses: [{ ...validExpense, occurredAt: "2026-12-23 13:00" }],
-    });
-    expect(result.success).toBe(false);
+  it("requires a plain calendar date (YYYY-MM-DD)", () => {
+    for (const date of ["2026-12-23T13:00:00Z", "23/12/2026", "2026-13-01"]) {
+      const result = ParseResponse.safeParse({
+        isExpense: true,
+        expenses: [{ ...validExpense, date }],
+      });
+      expect(result.success).toBe(false);
+    }
   });
 });
 
@@ -78,5 +80,25 @@ describe("ParseRequest", () => {
       tz: "Asia/Kolkata",
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("RegisterDeviceRequest", () => {
+  it("accepts a uuid install id and a known platform", () => {
+    const result = RegisterDeviceRequest.safeParse({
+      installId: "01941c3a-7b2e-7c4d-9a1b-2c3d4e5f6a7b",
+      platform: "android",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a non-uuid install id or an unknown platform", () => {
+    expect(RegisterDeviceRequest.safeParse({ installId: "abc", platform: "ios" }).success).toBe(false);
+    expect(
+      RegisterDeviceRequest.safeParse({
+        installId: "01941c3a-7b2e-7c4d-9a1b-2c3d4e5f6a7b",
+        platform: "web",
+      }).success,
+    ).toBe(false);
   });
 });

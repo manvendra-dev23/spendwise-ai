@@ -12,6 +12,10 @@
     "pods": "cd apps/mobile/ios && pod install",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "api:dev": "pnpm --filter @spendwise/api dev",
+    "api:deploy": "pnpm --filter @spendwise/api deploy",
+    "api:reverse": "adb reverse tcp:8787 tcp:8787",
+    "eval": "pnpm --filter @spendwise/api eval"
   }
 }

@@ -2,7 +2,7 @@
 
 **Voice-first expense & finance tracker.** Tap the mic, say *"Spent 450 rupees on lunch at Swiggy"*, and SpendWise turns it into text, uses AI to categorise it, saves it on your phone and updates your spending charts, even when you're offline.
 
-> Status: 🏗️ Phase 0 done (project foundations). See the roadmap.
+> Status: 🎙️ Phase 2 done: offline expense tracking + voice capture with AI parsing. See the [roadmap](docs/02-ROADMAP.md).
 
 ## Getting started
 
@@ -18,17 +18,39 @@ pnpm android       # Android emulator / USB device
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
+### AI backend (Cloudflare Worker, `apps/api`)
+
+The app never holds an LLM key: it calls our Worker, which calls Gemini.
+
+```bash
+cp apps/api/.dev.vars.example apps/api/.dev.vars   # then fill in:
+#   GEMINI_API_KEY  free key from https://aistudio.google.com/apikey
+#   JWT_SECRET      e.g. `openssl rand -base64 48`
+pnpm api:dev        # Worker on http://localhost:8787 (dev builds of the app call this)
+pnpm api:reverse    # physical Android phone only: forwards the phone's :8787 to your Mac
+pnpm eval           # accuracy + latency on 58 test sentences (reads the key from .dev.vars)
+
+# Deploy (free Workers plan):
+cd apps/api && npx wrangler login
+npx wrangler secret put GEMINI_API_KEY && npx wrangler secret put JWT_SECRET
+pnpm api:deploy     # then put the printed URL in apps/mobile/src/config.ts (PROD_API_URL)
+```
+
+Without the Worker (or offline) voice still works: a simple on-device parser fills the review card and flags it for checking.
+
 ### Troubleshooting
 
 - **Red screen / "500" / "Unable to resolve module …"**: Metro is serving stale config. Run only **one** Metro, and restart it with `pnpm start --reset-cache` after any change to `babel.config.js` or `metro.config.js`. If `pnpm android` ever offers port 8082 because 8081 is busy, say no: stop the old Metro instead (`lsof -ti tcp:8081,tcp:8082 | xargs kill`).
 - **Physical Android phone can't reach Metro**: `adb reverse tcp:8081 tcp:8081` (the CLI normally does this for you).
 - **iOS build fails after adding a library**: `pnpm pods`, then rebuild.
+- **Voice says "Couldn't understand…" on a phone**: is `pnpm api:dev` running, and (Android) did you run `pnpm api:reverse`?
+- **Native code changed** (anything in `ios/`, `android/`, or `src/specs/`): `pnpm pods`, then `pnpm ios` / `pnpm android` again; a Metro reload isn't enough.
 
 | Workspace | What |
 |---|---|
 | `apps/mobile` | React Native CLI app (`com.spendwiseai.app`) |
-| `packages/shared` | Zod schemas + categories shared by the app and (later) the API |
-| `apps/api` | Cloudflare Worker AI proxy — Phase 2 |
+| `packages/shared` | Zod schemas + categories shared by the app and the API |
+| `apps/api` | Cloudflare Worker (Hono) AI proxy: device tokens, rate limits, Gemini parsing, eval |
 
 ## Tech stack
 React Native CLI (TypeScript, New Architecture) · React Navigation · on-device speech recognition (custom Turbo Module) + Whisper fallback · Gemini structured JSON output · SQLite (op-sqlite + Drizzle) + MMKV · TanStack Query · Zustand · Victory Native XL / Skia · Reanimated · NativeWind · Cloudflare Workers (Hono) · Zod · Sentry · Fastlane

@@ -18,7 +18,7 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [x] NativeWind + colour tokens as CSS variables + automatic light/dark mode
 - [x] `src/lib/money.ts` (integer paise, en-IN formatting) with tests (pulled forward from Phase 1)
 - [x] Debug builds verified: iOS simulator ✅, Android APK ✅
-- [ ] `react-native-config` with `.env.development` / `.env.production` (do it in Phase 2, when the API URL exists)
+- [x] ~~`react-native-config`~~ → a typed `src/config.ts` (the app holds no secrets; only the API URL differs per build)
 - [ ] Run on a **real Android phone** (USB debugging) and a **real iPhone** (Xcode → Personal Team)
 - [x] GitHub Actions: lint + typecheck + test on PRs
 - [ ] Sentry wired up (`npx @sentry/wizard -i reactNative`). Needs your free Sentry account + DSN
@@ -41,29 +41,39 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [x] Unit tests (80): money, dates, ids, keypad, grouping, migrations, and the repository against **real SQLite (sql.js) in Jest**
 - [x] Builds verified: iOS simulator (launches, migrates, home renders) ✅, Android APK ✅
 - [ ] Tap through add → edit → delete on a real phone (not yet tested by hand)
-- [ ] Haptics on save (`react-native-haptic-feedback`), moved to Phase 5 polish
+- [x] Haptics (`react-native-haptic-feedback`), added with the voice flow in Phase 2
 
 **Demo:** a fully usable offline manual expense tracker. *This alone should feel good to use.*
 
 ## Phase 2 — Voice + AI parsing (Weeks 3–5)
-- [ ] `packages/shared`: Zod schemas (`ParseRequest`, `ParseResponse`, categories)
-- [ ] Cloudflare Worker with Hono: `/v1/health`, `/v1/devices/register`, `/v1/parse-expense`
-- [ ] Gemini provider behind the `LLMProvider` interface; prompt v1; Zod validation + one retry
-- [ ] Device-token auth + rate limiting; secrets via `wrangler secret put`
-- [ ] Mobile API client (timeout, retry, typed errors, response validation)
-- [ ] `SpeechService` interface + `@react-native-voice/voice` implementation (check it builds on your RN version first; if not, move the custom Turbo Module from Phase 5 to here)
-- [ ] `react-native-permissions` + Info.plist / AndroidManifest entries; permission priming screen, hold-to-talk mic, live transcript
-- [ ] Device token stored with `react-native-keychain`
-- [ ] Confirmation card with editable chips (amount, category, merchant, date); haptics
-- [ ] Support several expenses in one utterance
-- [ ] Eval fixtures: 50+ real utterances (record yourself and friends; Hinglish too) + an accuracy script
+- [x] `packages/shared`: Zod schemas (`ParseRequest`, `ParseResponse` with a local `date`, `RegisterDeviceRequest/Response`, `HealthResponse`)
+- [x] Cloudflare Worker with Hono (`apps/api`): `/v1/health`, `/v1/devices/register`, `/v1/parse-expense`; one error envelope `{code, message, retryable}`; transcripts never logged
+- [x] Gemini provider (REST, structured output, `thinkingLevel: MINIMAL`) behind `LLMProvider`; prompt `parse-v1` with category hints + few-shot; Zod validation + one retry with feedback; post-checks (no future dates, type/category consistency)
+- [x] Device-token auth (HS256 JWT, 30 days, algorithm pinned) + Cloudflare rate-limit bindings; secrets via `wrangler secret put` / `.dev.vars`
+- [x] 34 API tests (Vitest, `app.request()` with a scripted provider); smoke-tested in the real Workers runtime (`wrangler dev`)
+- [x] Mobile API client (timeout, retry with backoff + jitter, re-register on 401, typed errors, Zod-validated responses)
+- [x] **Own Turbo Module `SpendwiseSpeech`** (Codegen spec; Swift + ObjC++ on iOS, Kotlin on Android) behind a JS `SpeechService` (moved here from Phase 5: `@react-native-voice/voice` is abandoned)
+- [x] Permissions handled by the module + Info.plist / AndroidManifest; inline priming text, "Open Settings" when blocked
+- [x] Hold-to-talk (or tap-to-talk) mic with volume animation, live transcript, silence auto-stop
+- [x] Device token in `react-native-keychain`
+- [x] Review cards: editable amount, category chips, merchant, note, date, payment; low-confidence warning; "Save N expenses" + Undo; haptics
+- [x] Several expenses in one utterance
+- [x] Offline / AI-down fallback: basic on-device rule parser, results flagged for review (pulled forward from Phase 3)
+- [x] Eval fixtures: 57 utterances (Hinglish too) + `pnpm eval` accuracy/latency script
+- [x] Verified on a real Android phone: speech → API → fallback → review card
+- [x] Gemini key set up locally; first live eval: 56/57 (98%), p50 4.3 s (see the build log)
+- [ ] Prompt v2: state the "future plans aren't expenses" rule explicitly (the model does it today without being told), bump `PROMPT_VERSION`, re-run the eval
+- [ ] Latency: compare models / prompt length with `GEMINI_MODEL=… pnpm eval`; target p50 < 2 s
+- [ ] **You:** `wrangler login`, `wrangler secret put GEMINI_API_KEY` / `JWT_SECRET`, `pnpm api:deploy`, then put the URL in `src/config.ts`
+- [ ] Test voice on a real iPhone (the simulator's speech recognition is unreliable)
+- [ ] Replace the fixtures with recordings of real people (yourself, friends) once the app is on your phone
 
 **Demo:** say "Spent 450 on lunch at Swiggy and 80 on auto", and two expenses appear and are categorised.
 
 ## Phase 3 — Offline robustness (Weeks 5–6)
 - [ ] Outbox table + runner (app start, foreground, NetInfo reconnect)
 - [ ] Exponential backoff with jitter, idempotency keys, max attempts → `needs_review`
-- [ ] Local rule-based fallback parser + 50+ table-driven tests
+- [ ] Local rule-based fallback parser: a basic one exists (Phase 2); grow it + 50+ table-driven tests
 - [ ] "✨ Improve with AI" for locally parsed items once back online
 - [ ] Offline indicator; test in airplane mode and by killing the app mid-parse
 - [ ] Whisper fallback (`/v1/transcribe`) when on-device STT is unavailable or fails

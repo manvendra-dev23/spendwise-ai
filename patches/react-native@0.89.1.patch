@@ -1,0 +1,22 @@
+diff --git a/scripts/codegen/generate-artifacts-executor/generateReactCodegenPodspec.js b/scripts/codegen/generate-artifacts-executor/generateReactCodegenPodspec.js
+index 09abe7685259d5821e58abfebf781d5897c0c142..617638da66f40a96d98ab0f94aaf704e43107cb9 100644
+--- a/scripts/codegen/generate-artifacts-executor/generateReactCodegenPodspec.js
++++ b/scripts/codegen/generate-artifacts-executor/generateReactCodegenPodspec.js
+@@ -55,7 +55,7 @@ function getInputFiles(appPath /*: string */, appPkgJson /*: $FlowFixMe */) {
+   const resolvedAppPath = path.resolve(appPath);
+ 
+   const xcodeproj = String(
+-    execSync(`find ${resolvedAppPath} -type d -name "*.xcodeproj"`),
++    execSync(`find "${resolvedAppPath}" -type d -name "*.xcodeproj"`),
+   )
+     .trim()
+     .split('\n')
+@@ -71,7 +71,7 @@ function getInputFiles(appPath /*: string */, appPkgJson /*: $FlowFixMe */) {
+   }
+   const jsFiles = '-name "Native*.js" -or -name "*NativeComponent.js"';
+   const tsFiles = '-name "Native*.ts" -or -name "*NativeComponent.ts"';
+-  const findCommand = `find ${path.join(resolvedAppPath, jsSrcsDir)} -type f -not -path "*/__mocks__/*" -and \\( ${jsFiles} -or ${tsFiles} \\)`;
++  const findCommand = `find "${path.join(resolvedAppPath, jsSrcsDir)}" -type f -not -path "*/__mocks__/*" -and \\( ${jsFiles} -or ${tsFiles} \\)`;
+   const list = String(execSync(findCommand))
+     .trim()
+     .split('\n')

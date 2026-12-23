@@ -1,0 +1,6 @@
+# Copy to .dev.vars (gitignored) for `pnpm --filter @spendwise/api dev`.
+# Get a free key at https://aistudio.google.com/apikey — never put it in the mobile app.
+GEMINI_API_KEY=
+# Any long random string, e.g. `openssl rand -base64 48`.
+JWT_SECRET=
+ENVIRONMENT=development

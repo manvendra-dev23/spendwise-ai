@@ -34,7 +34,7 @@
 | Secrets on device | **`react-native-keychain`** (iOS Keychain / Android Keystore) | Encrypted storage for the device token | MMKV is not meant for secrets |
 | UI state | **Zustand** | Tiny, no boilerplate; DB data lives in SQLite anyway | Redux Toolkit (too heavy here), Context (re-render problems) |
 | Network state | **TanStack Query** (mutations + `onlineManager` wired to NetInfo) | Retries, loading and error states, pause when offline | Hand-written fetch state |
-| Speech-to-text | **On-device first, behind a `SpeechService` interface.** v1: `@react-native-voice/voice` (wraps iOS `SFSpeechRecognizer` / Android `SpeechRecognizer`). Later: replace it with **our own Turbo Module** (`SpendwiseSpeech`, Swift + Kotlin). **Cloud fallback: Whisper via Groq**, called through our backend | On-device is free, fast and shows live partial text, and can run offline on supported devices. Writing the native module yourself is the best "native skills" story this project offers. Whisper is more accurate for Hinglish and noisy audio | `expo-speech-recognition` (needs Expo modules installed), `whisper.rn` (on-device Whisper, but adds 75MB+ of model files), OpenAI Whisper API (paid) |
+| Speech-to-text | **On-device first, through our own Turbo Module `SpendwiseSpeech`** (TS spec + Codegen; Swift on iOS `SFSpeechRecognizer`, Kotlin on Android `SpeechRecognizer`) behind a JS `SpeechService`. **Cloud fallback: Whisper via Groq**, called through our backend (Phase 3) | On-device is free, fast, shows live partial text and can run offline. `@react-native-voice/voice` is unmaintained and predates the New Architecture, so we wrote the module from day one: the best "native skills" story in the project | `@react-native-voice/voice` (abandoned), `expo-speech-recognition` (needs Expo modules), `whisper.rn` (75MB+ of model files), OpenAI Whisper API (paid) |
 | LLM | **Gemini Flash / Flash-Lite with structured JSON output**, behind an `LLMProvider` interface | Generous free tier, fast, native JSON-schema mode. The interface lets you swap in OpenAI or Claude later | OpenAI `gpt-4o-mini`-class models (cheap but paid), Groq Llama (free, weaker JSON) |
 | Backend | **Cloudflare Workers + Hono** (a thin "AI proxy") | Free plan covers 100k requests/day; no cold starts (V8 isolates); keeps API keys **off the device** | Supabase Edge Functions, Firebase Functions (needs the paid Blaze plan), Vercel |
 | Charts | **Victory Native (XL) on React Native Skia + Reanimated** | GPU-drawn, animated, 60fps | react-native-chart-kit (SVG, slow), Gifted Charts |
@@ -46,7 +46,7 @@
 | CI/CD | **GitHub Actions** (lint/test + Android release build on free Linux runners) + **Fastlane** (signing, building and uploading to both stores). iOS release builds run on your Mac | Free; Fastlane is the industry standard for native release automation | Bitrise, Codemagic (both have free tiers), EAS Build (works with CLI apps too) |
 | OTA updates | **None in v1**; stretch: self-hosted **hot-updater** (open source, can run on Cloudflare) | Microsoft CodePush was shut down in 2025. Store releases are enough for v1 | EAS Update (works in CLI apps but adds Expo modules) |
 | iOS dependencies | **CocoaPods** (installed via Homebrew) | RN 0.87+ defaults to Swift Package Manager, but CocoaPods has the widest third-party library support (op-sqlite, MMKV, Skia…) | Swift Package Manager (revisit once the libraries we use support it) |
-| Env config | **`react-native-config`** (`.env.development`, `.env.production`) | API base URL per environment | `react-native-dotenv` |
+| Env config | **A typed `src/config.ts`** (`__DEV__` → `http://localhost:8787`, release → the Worker URL) | The app holds no secrets, so the only per-environment value is the API URL; one less native dependency | `react-native-config` (`.env` files compiled into the binary) |
 | E2E tests | **Maestro** | Simple YAML flows, no native setup needed | Detox (deeper integration, heavier setup) |
 
 > ⚠️ Note: in the original idea card, "Expo Speech" (`expo-speech`) is **text-to-speech** (the phone talks). For **speech-to-text** you need a speech *recognition* library or Whisper. Interviewers like it when you catch details like this.
@@ -170,7 +170,7 @@ spendwise-ai/
 │   │   │   │   └── device-auth.ts
 │   │   │   ├── store/          # Zustand stores (UI state, settings)
 │   │   │   ├── ui/             # design system: Button, Card, Chip, Sheet, Text, tokens
-│   │   │   └── lib/            # money.ts, dates.ts, logger.ts, config.ts (react-native-config)
+│   │   │   └── lib/            # money.ts, dates.ts, logger.ts, (config.ts lives in src/)
 │   │   ├── metro.config.js     # watchFolders → ../../packages/shared (monorepo)
 │   │   ├── babel.config.js     # reanimated plugin (last), nativewind, inline-import for .sql migrations
 │   │   ├── .env.development / .env.production   # NOT secret — bundled into the app
@@ -294,7 +294,7 @@ export const ParsedExpense = z.object({
   category: z.enum(CATEGORY_IDS),
   merchant: z.string().max(60).nullable(),
   note: z.string().max(140).nullable(),
-  occurredAt: z.string().datetime(),
+  date: z.iso.date(),   // the user's LOCAL calendar day (YYYY-MM-DD), not a timestamp
   paymentMethod: z.enum(['upi','cash','card','other']).nullable(),
   confidence: z.number().min(0).max(1),
 });
@@ -305,7 +305,11 @@ export const ParseResponse = z.object({
 });
 ```
 
-### Prompt (lives in `apps/api/src/llm/prompt.ts`, versioned)
+### Prompt (lives in `apps/api/src/parse/prompt.ts`, versioned as `PROMPT_VERSION`)
+
+Why `date` and not a timestamp: models are unreliable at timezone arithmetic. The Worker computes "today" in the user's timezone from `now` + `tz` and tells the model *"Today is 2026-12-23 (Wednesday)"*; the model only has to count days. The phone adds the time of day when saving.
+
+Simplified shape (the real prompt has category hints and three few-shot examples):
 
 ```
 You extract personal-finance transactions from a user's spoken sentence.
@@ -320,17 +324,17 @@ Rules:
 Transcript: """{{transcript}}"""
 ```
 
-Settings: `temperature: 0`, `responseMimeType: application/json`, pass the JSON schema to the provider, add a few-shot examples block, and keep the output token limit small.
+Settings (Gemini 3, REST `generateContent`, plain `fetch`, no SDK): `responseMimeType: application/json` + `responseJsonSchema` (hand-written JSON Schema, kept in sync with Zod by a test), `thinkingConfig.thinkingLevel: MINIMAL` (extraction needs no reasoning; cuts latency and cost), `maxOutputTokens: 1024`, API key in the `x-goog-api-key` header (never `?key=`, which lands in URL logs). **Temperature is left at the default:** Google advises against lowering it for Gemini 3 models (it can cause looping); the schema + enums do the constraining. The transcript goes last, inside `<transcript>` tags, with `<`/`>` stripped so it can't close the tag.
 
 ### Reliability checklist
 1. **Structured output mode** on the provider side, so the JSON is (almost always) shaped correctly.
-2. **Zod validation** on the Worker. If it fails, retry once with the validation error appended. If it fails again, return `422` and the app uses the local parser.
+2. **Zod validation** on the Worker. If it fails, retry once with the validation error appended. If it fails again, return `502 AI_INVALID_OUTPUT` (`retryable: true`) and the app falls back to the on-device parser.
 3. **Business checks after parsing:** amount > 0, date not in the future, category in the enum.
 4. **A human always confirms.** The LLM proposes and the user approves. This is your answer to "what about hallucinations?"
 5. **Don't trust the model's self-reported confidence on its own.** Combine it with rules: missing merchant, local parse, or an unusually large amount → `needs_review`.
-6. **Eval set:** `apps/api/test/fixtures/utterances.json` with 50–100 real sentences and their expected outputs. Run it in CI whenever the prompt changes and track accuracy (e.g. "category accuracy 94% → 97% after adding few-shot examples"). These numbers are great for a resume.
-7. **Provider abstraction:** `interface LLMProvider { parseExpense(input): Promise<ParseResponse> }`, so switching Gemini → OpenAI/Claude is a one-file change.
-8. **Cost & abuse guardrails:** per-device daily cap (e.g. 100 parses/day), max transcript length of 500 chars, and a hard budget/alert set on the provider account.
+6. **Eval set:** `apps/api/eval/fixtures.json` (58 sentences, Hinglish included; first run 98%) + `pnpm eval` (reads `GEMINI_API_KEY` from `apps/api/.dev.vars`). Run it whenever the prompt or model changes and track accuracy (e.g. "category accuracy 94% → 97% after adding few-shot examples"). These numbers are great for a resume.
+7. **Provider abstraction:** `interface LLMProvider { complete({ system, messages, jsonSchema }): Promise<string> }`. Validation, retry and business rules live in `parseExpense()` and don't know the vendor, so switching Gemini → OpenAI/Claude (or to Google's newer Interactions API) is a one-file change.
+8. **Cost & abuse guardrails:** Cloudflare rate-limit bindings (20 parses/min per device, 5 registrations/min per IP), 8 KB body limit, max transcript length of 500 chars, and a hard budget/alert on the provider account. A per-device *daily* cap (KV) comes later.
 
 ### Stretch AI features (after v1)
 - **Monthly AI insights:** send *aggregates only* (category totals, not raw notes) and get back 3 short insights ("Food up 32% vs last month, mostly Swiggy on weekends").
@@ -341,13 +345,13 @@ Settings: `temperature: 0`, `responseMimeType: application/json`, pass the JSON 
 
 ## 10. Talking to the mobile OS (native capabilities)
 
-With the CLI, **you edit native config directly**: permission strings go in `ios/SpendWiseAI/Info.plist`, Android permissions in `android/app/src/main/AndroidManifest.xml`, and native dependencies are linked automatically (autolinking). Run `cd ios && bundle exec pod install` after adding any library with iOS code.
+With the CLI, **you edit native config directly**: permission strings go in `ios/SpendWiseAI/Info.plist`, Android permissions in `android/app/src/main/AndroidManifest.xml`, and native dependencies are linked automatically (autolinking). Run `pnpm pods` after adding any library with iOS code.
 
 | Capability | Library | Platform notes |
 |---|---|---|
-| Permissions (all) | `react-native-permissions` | One API to check, request and open settings for mic, speech, notifications. iOS: enable only the permission handlers you use in the Podfile setup |
-| Microphone + speech permission | (above) | iOS `Info.plist`: `NSMicrophoneUsageDescription` **and** `NSSpeechRecognitionUsageDescription`, with *specific* wording (vague text gets rejected). Android manifest: `RECORD_AUDIO` |
-| Speech recognition | `@react-native-voice/voice` → later our own Turbo Module | `en-IN` / `hi-IN` locale, partial results for live text. In our module: `requiresOnDeviceRecognition`, `contextualStrings` (iOS) to bias towards "Swiggy, Zomato, Ola…" |
+| Permissions | Our speech module (`getPermissionStatus` / `requestPermission`) + RN's `Linking.openSettings()` | Mic + speech are the only runtime permissions so far, so no `react-native-permissions`. Add it if notifications etc. make a shared API worth it |
+| Microphone + speech permission | (above) | iOS `Info.plist`: `NSMicrophoneUsageDescription` **and** `NSSpeechRecognitionUsageDescription`, with *specific* wording (vague text gets rejected). Android: `RECORD_AUDIO` + a `<queries>` entry for `android.speech.RecognitionService` (Android 11+ package visibility). Android has no "blocked" status: we derive it from `shouldShowRequestPermissionRationale` + "have we asked before" |
+| Speech recognition | Our Turbo Module `SpendwiseSpeech` (`src/specs/NativeSpendwiseSpeech.ts`, `ios/SpendWiseAI/Speech/`, `android/.../speech/`) | `en-IN`, partial results as typed Codegen events, `contextualStrings` / `EXTRA_BIASING_STRINGS` towards "Swiggy, Zomato, lakh…", on-device when available. Android's recognizer stops at the first pause, so the module restarts rounds until JS calls `stop()`; JS auto-stops after 2.5 s of silence |
 | Audio recording (Whisper fallback) | `react-native-audio-recorder-player` (or its successor) | Record AAC/m4a, cap at 60s |
 | Haptics | `react-native-haptic-feedback` | Light tap on mic press, success notification on save |
 | Local notifications | `@notifee/react-native` | Daily "log your spends" reminder, budget at 80%/100%. No Firebase needed for *local* notifications. Android 13+ needs the `POST_NOTIFICATIONS` runtime permission; Android needs a notification channel |
@@ -362,7 +366,7 @@ With the CLI, **you edit native config directly**: permission strings go in `ios
 | Background work | `react-native-background-fetch` (optional) | OS decides timing; never depend on it for correctness |
 | Stretch | Home-screen widget (iOS WidgetKit extension / Android App Widget), Siri Shortcuts / App Intents | Native targets in Xcode + Android code. A great "native code" story |
 
-**Permission UX rule:** show your own "priming" screen explaining *why* before triggering the OS dialog. If the user denies, show an inline state with an "Open Settings" button (`openSettings()` from react-native-permissions). On iOS you only get to show the system dialog once.
+**Permission UX rule:** show your own "priming" screen explaining *why* before triggering the OS dialog. If the user denies, show an inline state with an "Open Settings" button (`Linking.openSettings()`). On iOS you only get to show the system dialog once.
 
 ### Working with the native projects (CLI responsibilities)
 - **Environment:** Xcode + Command Line Tools, Android Studio (SDK, emulator), JDK 17, Ruby + Bundler (CocoaPods/Fastlane), Node LTS, Watchman. Follow the official "Set Up Your Environment" guide for your RN version.

@@ -1,0 +1,59 @@
+import type { ParseResponse } from '@spendwise/shared';
+import { withDay } from '../../lib/dates';
+import { toMinor } from '../../lib/money';
+import type { ExpenseInput, PaymentMethod, TransactionType } from '../expenses/types';
+
+/** How the draft was produced: by the AI endpoint, or by the offline fallback. */
+export type DraftOrigin = 'llm' | 'local';
+
+/** One parsed transaction the user is reviewing before it's saved. */
+export interface VoiceDraft {
+  key: string;
+  type: TransactionType;
+  amountMinor: number;
+  currency: string;
+  categoryId: string;
+  merchant: string | null;
+  note: string | null;
+  dateKey: string;
+  paymentMethod: PaymentMethod | null;
+  confidence: number;
+}
+
+/** Below this the card asks the user to double-check. */
+export const LOW_CONFIDENCE = 0.6;
+
+export function draftsFromParse(response: ParseResponse, makeKey: () => string): VoiceDraft[] {
+  return response.expenses.map(expense => ({
+    key: makeKey(),
+    type: expense.type,
+    // The API speaks major units (what people say); storage is integer minor units.
+    amountMinor: toMinor(expense.amount, expense.currency),
+    currency: expense.currency,
+    categoryId: expense.category,
+    merchant: expense.merchant,
+    note: expense.note,
+    dateKey: expense.date,
+    paymentMethod: expense.paymentMethod,
+    confidence: expense.confidence,
+  }));
+}
+
+export function draftToInput(
+  draft: VoiceDraft,
+  { transcript, origin, now }: { transcript: string; origin: DraftOrigin; now: Date },
+): ExpenseInput {
+  return {
+    amountMinor: draft.amountMinor,
+    categoryId: draft.categoryId,
+    currency: draft.currency,
+    // The LLM gives a day, not a time: keep the current time-of-day on that day.
+    occurredAt: withDay(draft.dateKey, now),
+    merchant: draft.merchant,
+    note: draft.note,
+    paymentMethod: draft.paymentMethod,
+    source: 'voice',
+    rawTranscript: transcript,
+    parseStatus: origin,
+  };
+}

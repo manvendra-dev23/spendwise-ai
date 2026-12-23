@@ -102,3 +102,34 @@ export function useRestoreExpense() {
     onSuccess: invalidate,
   });
 }
+
+/** Saves several expenses (one voice utterance can contain many), then refreshes once. */
+export function useCreateExpenses() {
+  const repository = useExpenseRepository();
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: async (inputs: ExpenseInput[]) => {
+      const created = [];
+      for (const input of inputs) {
+        created.push(await repository.create(input));
+      }
+      return created;
+    },
+    // Also on error: some rows may have been written before the failure.
+    onSettled: invalidate,
+  });
+}
+
+/** Soft-deletes several expenses (the "Undo" of a multi-save). */
+export function useDeleteExpenses() {
+  const repository = useExpenseRepository();
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) {
+        await repository.softDelete(id);
+      }
+    },
+    onSettled: invalidate,
+  });
+}
