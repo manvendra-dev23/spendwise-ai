@@ -1,0 +1,239 @@
+# SpendWise AI — Interview Prep Guide
+
+> A living document. **Update it while you build.** Every bug you fight and every decision you make becomes an interview answer. Replace the `__` placeholders with your real numbers.
+
+---
+
+## 1. The pitch
+
+### 30-second version
+"I built SpendWise AI, a voice-first expense tracker in React Native (CLI, New Architecture) that's live on both app stores. You just say something like *'Spent 450 on lunch at Swiggy'*. A Turbo Module I wrote in Swift and Kotlin turns speech into text on the device, an LLM pulls out the amount, category, merchant and date as validated JSON, and it saves to a local SQLite database, so it works fully offline. When there's no internet, a rule-based parser takes over and the AI refines the entry later through an outbox queue. Charts are drawn with Skia at 60fps, and the AI backend is a Cloudflare Worker that costs nothing to run."
+
+### 2-minute version (structure)
+1. **Problem:** people stop tracking expenses because typing is slow.
+2. **Solution:** voice capture → AI structuring → one-tap confirm.
+3. **Architecture:** local-first (SQLite source of truth) + thin serverless AI proxy.
+4. **Hardest part:** making AI output reliable *and* the app work offline (pick one story from §3).
+5. **Result:** numbers: accuracy __%, voice-to-save __s, __ users, crash-free __%.
+6. **What I'd do next:** cloud sync, on-device LLM, widgets.
+
+---
+
+## 2. Architecture you should be able to draw on a whiteboard
+
+```
+[Mic] → On-device STT → transcript
+          ↓ (save to outbox first)
+   online? ── yes → Worker (auth, rate-limit) → Gemini (JSON schema) → Zod → app
+          └─ no  → local regex parser → mark "refine later"
+          ↓
+   Confirmation card → SQLite (Drizzle) → live queries → Skia charts
+```
+Be ready to explain every arrow: *what happens if it fails?*
+
+---
+
+## 3. STAR stories (prepare 4; write them as they happen)
+
+Template: **S**ituation · **T**ask · **A**ction · **R**esult (with a number)
+
+| # | Theme | Your story (fill in) |
+|---|---|---|
+| 1 | Technical challenge | e.g. LLM sometimes returned invalid categories → added schema mode + Zod + retry + eval set → accuracy __% → __% |
+| 2 | Performance | e.g. transactions list janked with 2k rows → FlashList + SQL aggregation + memo → __fps → 60fps |
+| 3 | Failure / bug | e.g. app killed during parse lost the expense → outbox pattern → zero lost entries |
+| 4 | Shipping under constraints | e.g. App Store rejection for __ → fix → approved in __ days |
+| 4b | Native debugging | e.g. release build crashed on Android but not debug → R8 stripped a class → added a keep rule; or a Pods/Xcode build failure after an RN upgrade |
+| 5 | Trade-off decision | e.g. on-device STT vs Whisper: cost/latency vs accuracy → hybrid |
+
+---
+
+## 4. Questions & answers by topic
+
+### A. Project & product
+**Q: Why voice-first?**
+Logging friction is why people quit expense trackers. Speaking takes about 3 seconds compared with about 15 to type. Voice is also a good reason to use an LLM, because natural language is messy, and it lets me show off native and audio work.
+
+**Q: What was the hardest part?**
+Pick one: making LLM output trustworthy (schema + validation + human confirmation), or offline-first correctness (outbox, idempotency, app-kill recovery).
+
+**Q: How would you scale this to 1M users?**
+The device does most of the work, so the backend is only the AI proxy, and Workers scale horizontally on their own. The main concerns are LLM cost and rate limits. My answers: cache common phrases, try the local parser first and only call the LLM when confidence is low, batch requests, move to the paid tier or a cheaper model, add on-device models. For sync: Postgres with row-level security and a per-user change feed, then partition by user id.
+
+**Q: What would you do differently?**
+Have an honest answer ready, for example: "I'd set up the eval set before writing the prompt, not after", or "I'd use UUID v7 from day one."
+
+### B. React Native fundamentals
+**Q: How does React Native work? What is the New Architecture?**
+JS runs on the Hermes engine. In the old architecture, JS and native talked over an async JSON **bridge** (serialisation cost, batching). The New Architecture uses **JSI** (a C++ interface that lets JS hold direct references to native objects and call them synchronously), **Fabric** (a new renderer with a C++ shadow tree that supports concurrent React features), **TurboModules** (native modules loaded lazily and called through JSI), and **Codegen** (type-safe bindings generated from TS specs).
+
+**Q: What is Hermes and why use it?**
+A JS engine built for RN that compiles to bytecode ahead of time. That gives faster startup, lower memory use and smaller bundles.
+
+**Q: Why the React Native CLI and not Expo?**
+"I wanted to own the native layer: Xcode, Gradle, CocoaPods, signing, and writing my own Turbo Module, because the voice feature sits right on top of platform speech APIs. The trade-off is that I do upgrades by hand with the Upgrade Helper, set up signing and Fastlane myself, and have no built-in OTA. For a team shipping fast I'd consider Expo, since the RN team now recommends a framework for new apps, and Expo still allows custom native code."
+Know both sides: Expo = Continuous Native Generation (`prebuild`), config plugins, EAS Build/Submit/Update, dev builds.
+
+**Q: What is autolinking?**
+The CLI reads each dependency's `package.json` / `react-native.config.js` and wires its native code in for you: CocoaPods on iOS, Gradle on Android. That's why you only run `pod install` after adding a library, instead of editing native projects by hand.
+
+**Q: How do you upgrade React Native in a CLI project?**
+Use the React Native Upgrade Helper to see the diff of every template file between versions, apply it by hand, bump the libraries, `pod install`, clean builds, and test both platforms. Do it one minor version at a time.
+
+**Q: What does `pod install` actually do?**
+It reads the `Podfile`, resolves the iOS native dependencies (including React Native itself and each library's podspec), downloads them and generates the `.xcworkspace`. That's why you open the workspace, not the `.xcodeproj`.
+
+**Q: Debug vs release build: what's different?**
+Debug loads JS from Metro (hot reload, dev menu, slower). Release bundles the JS (Hermes bytecode) into the app, turns on optimisations and R8 minification on Android, and removes dev tools. Bugs that only show up in release builds usually come from minification or env config.
+
+**Q: How do animations stay at 60fps?**
+Reanimated runs animation logic as **worklets on the UI thread**, so a busy JS thread doesn't cause dropped frames. Skia draws charts on the GPU. I avoid re-renders during gestures and keep heavy work off the JS thread.
+
+**Q: How did you optimise long lists?**
+FlashList recycles views instead of mounting and unmounting them. I give it an estimated item size, memoise rows with `React.memo`, keep `keyExtractor` stable, use `getItemType` for headers vs rows, and avoid inline styles and closures in rows. Aggregations happen in SQL, not in JS.
+
+**Q: How do you find performance problems?**
+The Perf Monitor overlay (JS fps vs UI fps), React DevTools profiler (why did this render?), Hermes sampling profiler, Sentry performance traces. Measure first, then fix.
+
+**Q: State management: why Zustand plus a DB and not Redux?**
+There are three kinds of state. **Persistent data** lives in SQLite with live queries, so SQLite is the source of truth. **Server/async state** is handled by TanStack Query (retries, offline pause). **UI state** is in Zustand, which is tiny and selector-based so it avoids needless re-renders. Redux would duplicate data that already lives in the DB.
+
+**Q: How do JS and native communicate for permissions/mic?**
+Through native modules called over JSI (Turbo Modules). My speech module wraps iOS `SFSpeechRecognizer` and Android `SpeechRecognizer`. JS calls `start()`/`stop()`, and partial results come back as events. Permissions are requested with `react-native-permissions`, with the purpose strings in Info.plist and AndroidManifest.
+
+**Q: Have you written native code? Walk me through it.**
+"I replaced a speech library with my own Turbo Module. Steps: (1) wrote a TypeScript spec (`NativeSpendwiseSpeech.ts`) describing the methods and events; (2) **Codegen** generated the C++/Obj-C++/Java glue at build time; (3) implemented it in Swift (AVAudioEngine + SFSpeechRecognizer) and Kotlin (SpeechRecognizer + RecognitionListener); (4) emitted partial results as events; (5) handled audio-session interruptions, permission denial and the iOS ~1-minute recognition limit. Result: ___ (e.g. on-device recognition, vocabulary hints for Indian merchant names, no third-party dependency)."
+
+**Q: Why was the old bridge slow and how does a Turbo Module fix it?**
+The bridge serialised every call to JSON and sent it asynchronously in batches. Turbo Modules are C++ host objects exposed through JSI. JS calls them directly (synchronously when needed), they're type-checked through Codegen, and they're loaded lazily when first used.
+
+### C. Data & offline-first
+**Q: Why SQLite instead of AsyncStorage or MMKV?**
+The data is relational and needs aggregation (`SUM` by category and month) and indexed queries. Key-value stores would force loading everything into JS. MMKV is still used for small, synchronous settings.
+
+**Q: Why store money as integers?**
+Binary floating point can't represent 0.1 exactly, so totals drift. I store **minor units** (paise) as integers and format only for display with `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })`.
+
+**Q: Explain your offline strategy.**
+Local-first: every write commits to SQLite straight away. Work that needs the network goes into an **outbox** table. A runner drains it on app start, on foreground and on network reconnect, with exponential backoff plus jitter. Each job carries an **idempotency key** so retries don't create duplicates. If the LLM can't be reached, a local rule-based parser keeps the user moving.
+
+**Q: What is exponential backoff with jitter and why use jitter?**
+The delay doubles on each retry, up to a cap. Jitter randomises the delay so thousands of clients reconnecting together don't hit the server at the same moment (the thundering herd problem).
+
+**Q: What is idempotency?**
+Doing an operation twice has the same effect as doing it once. The client sends a unique key, and the server remembers results by key.
+
+**Q: How would you resolve sync conflicts?**
+Last-write-wins per row using `updated_at`, with soft-delete tombstones so deletions sync too. It's fine for single-user data. Beyond that: field-level merges, vector clocks, or CRDTs for collaborative data.
+
+**Q: How do you handle DB schema changes in a shipped app?**
+Versioned migrations generated by Drizzle and run at startup. Never edit a migration once it's shipped; add new ones. Test upgrading from the previous version's DB.
+
+**Q: Timezones?**
+Store UTC plus the user's timezone and group by local day. "Yesterday" is resolved against the device's `now` and `tz`, which are sent to the LLM.
+
+### D. AI / LLM
+**Q: Walk me through voice → structured data.**
+On-device speech-to-text gives a transcript. The transcript goes to my Worker, which calls Gemini with a system prompt, the category enum, the current date and timezone, few-shot examples and a **JSON schema** (structured output mode). The result is validated with **Zod**. If it's invalid I retry once with the error appended, and if it still fails I use the local parser. The user confirms everything.
+
+**Q: How do you deal with hallucinations?**
+(1) Limit the output: enum categories, schema mode, temperature 0. (2) Validate with Zod plus business rules (amount > 0, no future dates). (3) Keep a human in the loop: the user always confirms. (4) Measure: an eval set of __ utterances, with accuracy tracked in CI whenever the prompt changes.
+
+**Q: What is prompt injection and does it matter here?**
+It's user input that tries to override the instructions. The transcript is placed inside delimiters and marked as data. The output can only be a fixed schema, the model has no tools or other users' data, and the worst case is one wrong expense the user can see and edit. Defence in depth: validate the output, never execute it.
+
+**Q: Why not call Gemini directly from the app?**
+Any key shipped in an app can be pulled out of the APK/IPA. Values from `.env` files (`react-native-config`) are compiled into the binary in plain text. The proxy holds the key, adds auth and rate limiting, lets me swap providers or prompts without an app release, and enforces spending caps.
+
+**Q: How do you control cost and latency?**
+A small and fast model (Flash/Flash-Lite), short prompts, a low max output token limit, per-device daily caps, local-parser-first for obvious phrases (stretch), and streaming not needed because the output is tiny. Latency is about __ms at p50.
+
+**Q: On-device vs cloud speech-to-text?**
+On-device: free, private, shows live partial text, works offline, but is weaker on Hinglish and noise. Cloud Whisper: more accurate, but costs money, adds latency and needs the network. I used a hybrid with on-device as the default and Whisper as the fallback.
+
+**Q: How do you evaluate a prompt change?**
+A fixed dataset of real utterances with expected JSON. A script runs the prompt and reports per-field accuracy (amount, category, date). A change only ships if accuracy doesn't drop. It's a regression test for prompts.
+
+**Q: What about privacy with an LLM?**
+Only the transcript is sent, with no identity or history. There is a consent screen before the first AI call, it's disclosed in the privacy policy and store labels, and the AI can be turned off (local parser only).
+
+**Q: What is structured output / function calling?**
+The provider constrains generation to a JSON schema, so the response is well-formed. It's still validated, because "well-formed" isn't the same as "correct".
+
+### E. Backend & APIs
+**Q: Why Cloudflare Workers?**
+Serverless on V8 isolates, so there are effectively no cold starts. It runs at the edge, near the user, and the free tier covers 100k requests a day. The proxy is stateless, so it fits perfectly.
+
+**Q: How do you authenticate an app without user accounts?**
+On first launch the device registers and gets a signed token (JWT), which is stored in the Keychain/Keystore via `react-native-keychain`. The Worker checks it and rate-limits per device and per IP. To go further: App Attest / Play Integrity to prove the request comes from a genuine install.
+
+**Q: Describe your API client.**
+A single wrapper that handles base URL, auth header, timeout via AbortController, retries only for network errors, 429 and 5xx (never for 4xx), backoff, request id, Zod response validation, and typed error results that the UI maps to messages.
+
+**Q: REST vs GraphQL here?**
+REST. There are only three endpoints, the payloads are simple, and it's easier to cache and rate-limit. GraphQL would add complexity for no benefit.
+
+### F. Security
+- **Tokens:** `react-native-keychain` (Keychain / Keystore), not AsyncStorage or MMKV.
+- **Secrets:** only on the server (`wrangler secret`); nothing sensitive in `.env` / `react-native-config`.
+- **Signing keys:** the Android upload keystore and its passwords live outside git (`~/.gradle/gradle.properties`) and are backed up. Google holds the app-signing key (Play App Signing).
+- **Release hardening:** R8 minification on Android; no debug logs in release builds.
+- **Transport:** HTTPS only (ATS on iOS by default). Certificate pinning is optional and has a rotation risk.
+- **At rest:** the OS encrypts the device; optional biometric lock; hide content in the app switcher.
+- **Supply chain:** lockfile, `pnpm audit`, Dependabot.
+
+### G. Testing, CI/CD & release
+**Q: How did you test it?**
+Unit tests for money, dates, the local parser and backoff. Component tests with RNTL. Worker tests with Vitest. A prompt eval set. Maestro end-to-end flows. CI runs lint, typecheck and tests on each PR.
+
+**Q: How do you ship updates?**
+Fastlane lanes: bump the version, `gradlew bundleRelease` / Xcode archive, upload to the Play internal track / TestFlight, test, then promote with a staged rollout. Android builds run in GitHub Actions; iOS builds on my Mac.
+
+**Q: How does Android app signing work?**
+I sign uploads with my **upload key**. Google re-signs the app with the **app-signing key** it keeps (Play App Signing). If I lose the upload key, Google can reset it. Without Play App Signing, losing the key would mean you can never update the app again.
+
+**Q: How does iOS signing work?**
+A **certificate** proves who you are (the developer). A **provisioning profile** ties together the App ID (bundle ID), the certificate, entitlements and (for development) device IDs. Xcode's automatic signing manages them; Fastlane `match` shares them across machines and CI.
+
+**Q: Did you use OTA updates? What can't OTA update?**
+Not in v1, because Microsoft's CodePush was shut down in 2025, and store releases were fast enough. OTA (EAS Update or self-hosted hot-updater) can only replace the JS bundle and assets. Native code, new native modules, permissions, the app icon, and anything in Info.plist or AndroidManifest all need a store build.
+
+**Q: Any store-review problems?**
+(Fill in your real story, e.g. purpose-string rejection, Play's 12-tester rule, Data safety mismatch.)
+
+### H. System-design follow-ups they may push into
+- Add **multi-device sync** → see §C conflicts; Supabase/Postgres + RLS; change feed.
+- Add **shared budgets with family** → server becomes the source of truth for shared ledgers; permissions; CRDTs or server-ordered ops.
+- Add **bank SMS parsing** → Play's SMS policy restrictions; on-device parsing for privacy; Android only.
+- Add **push notifications from the server** → FCM (Android) + APNs (iOS, via FCM or directly), tokens per device, `@react-native-firebase/messaging` + Notifee for display.
+- **Analytics without hurting privacy** → aggregated events, no PII, opt-out.
+
+---
+
+## 5. Concepts checklist (study each until you can explain it simply)
+- [ ] JS event loop, promises, async/await, microtasks
+- [ ] React rendering, reconciliation, memo/useMemo/useCallback, keys
+- [ ] RN threads: JS, UI/main, background; the old Bridge vs JSI; Fabric; TurboModules; Hermes
+- [ ] Reanimated worklets & shared values; Gesture Handler
+- [ ] RN CLI: autolinking, Metro, `pod install` / Podfile, Gradle build types, debug vs release, Upgrade Helper
+- [ ] Turbo Modules + Codegen (TS spec → native glue), events from native to JS, Fabric native components
+- [ ] iOS: Info.plist, entitlements, certificates & provisioning profiles, Archive, TestFlight, `.xcworkspace`
+- [ ] Android: AndroidManifest, runtime permissions, `versionCode`, keystores & Play App Signing, R8/ProGuard, AAB vs APK
+- [ ] Fastlane basics (lanes, `supply`, `pilot`, `match`)
+- [ ] Expo (to compare): CNG, config plugins, EAS, and why the RN team recommends a framework
+- [ ] SQLite: indexes, transactions, migrations, GROUP BY
+- [ ] Offline-first: outbox, idempotency, backoff + jitter, LWW, tombstones
+- [ ] HTTP: status codes, retries, timeouts, REST design, JWT
+- [ ] LLM: tokens, temperature, structured output, few-shot, prompt injection, evals, cost per token
+- [ ] Speech: on-device vs cloud STT, audio formats, permissions
+- [ ] Mobile security: Keychain/Keystore, why client secrets aren't secret, App Attest / Play Integrity
+- [ ] Store processes: signing, provisioning, TestFlight, tracks, review guidelines, privacy labels
+- [ ] Testing pyramid; Jest; RNTL; Maestro
+
+---
+
+## 6. Build log (add entries as you go: this is your future answer bank)
+
+| Date | Problem / decision | What I tried | Outcome / metric |
+|---|---|---|---|
+| | | | |

@@ -1,0 +1,117 @@
+# SpendWise AI — Roadmap & Build Plan
+
+A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of native setup and release work compared with Expo). Each phase ends with something working that you can demo. Tick the boxes as you go; this file doubles as proof of progress.
+
+> **Start the Google Play closed test (Phase 6) as early as you can.** New personal Play accounts must run a closed test with **at least 12 testers for 14 days in a row** before they can publish to production. This is the most common reason first apps get delayed.
+
+---
+
+## Phase 0 — Foundations (Week 1)
+- [ ] Store accounts: Google Play ($25) around Week 9, Apple ($99/yr) only when the app is ready. Until then, use the free options (see [05-RELEASE.md](05-RELEASE.md)).
+- [ ] Development environment: Xcode, Android Studio + emulator, JDK 17, Ruby + Bundler, CocoaPods, Watchman, Node LTS (official RN "Set Up Your Environment" guide)
+- [ ] pnpm workspaces monorepo: `apps/mobile`, `apps/api`, `packages/shared` (`.npmrc`: `node-linker=hoisted`)
+- [ ] `npx @react-native-community/cli@latest init SpendWiseAI` inside `apps/mobile` (TypeScript by default); turn on strict mode
+- [ ] Set the bundle ID (Xcode) and `applicationId`/`namespace` (`android/app/build.gradle`) to `com.<yourname>.spendwise`. **This can never change after release.**
+- [ ] Metro `watchFolders` for `packages/shared`; check the app imports a shared Zod schema
+- [ ] React Navigation: bottom tabs + native stack + modal screens; typed params
+- [ ] ESLint + Prettier + Husky/lint-staged; `tsc --noEmit` script
+- [ ] NativeWind + theme tokens (colours, spacing, radius, typography) + light/dark mode
+- [ ] `react-native-config` with `.env.development` / `.env.production`; Android `productFlavors` or build types and iOS schemes if you want separate dev/prod apps
+- [ ] Run on a **real Android phone** (USB debugging) and a **real iPhone** (Xcode → Personal Team)
+- [ ] GitHub Actions: lint + typecheck + test on PRs
+- [ ] Sentry wired up (`npx @sentry/wizard -i reactNative`) to catch crashes from day 1
+- [ ] `CLAUDE.md` / AI-tool conventions file (see [06-AI-TOOLS.md](06-AI-TOOLS.md))
+- [ ] Start a `docs/NATIVE-NOTES.md` file: every Xcode/Gradle/Pods error you hit and how you fixed it
+
+**Demo:** a blank app with tabs running on your physical Android phone and iPhone.
+
+## Phase 1 — Core expense tracking, no AI (Weeks 2–3)
+- [ ] Drizzle + op-sqlite schema, migrations (`babel-plugin-inline-import` for `.sql`), seed default categories
+- [ ] TanStack Query hooks over the repositories; writes invalidate query keys
+- [ ] `react-native-mmkv` for settings + Zustand persistence
+- [ ] `lib/money.ts` (minor units, INR formatting with `Intl.NumberFormat('en-IN')`), `lib/dates.ts`
+- [ ] Expense repository: create / update / soft-delete / list by month / aggregates
+- [ ] Manual add-expense screen (amount keypad, category grid, date picker, note)
+- [ ] Transactions list (FlashList, grouped by day, swipe to delete + undo snackbar)
+- [ ] Home dashboard: month total, top categories (simple at first)
+- [ ] Unit tests for money, dates and the repository
+
+**Demo:** a fully usable offline manual expense tracker. *This alone should feel good to use.*
+
+## Phase 2 — Voice + AI parsing (Weeks 3–5)
+- [ ] `packages/shared`: Zod schemas (`ParseRequest`, `ParseResponse`, categories)
+- [ ] Cloudflare Worker with Hono: `/v1/health`, `/v1/devices/register`, `/v1/parse-expense`
+- [ ] Gemini provider behind the `LLMProvider` interface; prompt v1; Zod validation + one retry
+- [ ] Device-token auth + rate limiting; secrets via `wrangler secret put`
+- [ ] Mobile API client (timeout, retry, typed errors, response validation)
+- [ ] `SpeechService` interface + `@react-native-voice/voice` implementation (check it builds on your RN version first; if not, move the custom Turbo Module from Phase 5 to here)
+- [ ] `react-native-permissions` + Info.plist / AndroidManifest entries; permission priming screen, hold-to-talk mic, live transcript
+- [ ] Device token stored with `react-native-keychain`
+- [ ] Confirmation card with editable chips (amount, category, merchant, date); haptics
+- [ ] Support several expenses in one utterance
+- [ ] Eval fixtures: 50+ real utterances (record yourself and friends; Hinglish too) + an accuracy script
+
+**Demo:** say "Spent 450 on lunch at Swiggy and 80 on auto", and two expenses appear and are categorised.
+
+## Phase 3 — Offline robustness (Weeks 5–6)
+- [ ] Outbox table + runner (app start, foreground, NetInfo reconnect)
+- [ ] Exponential backoff with jitter, idempotency keys, max attempts → `needs_review`
+- [ ] Local rule-based fallback parser + 50+ table-driven tests
+- [ ] "✨ Improve with AI" for locally parsed items once back online
+- [ ] Offline indicator; test in airplane mode and by killing the app mid-parse
+- [ ] Whisper fallback (`/v1/transcribe`) when on-device STT is unavailable or fails
+
+**Demo:** turn on airplane mode, log by voice, turn airplane mode off, and watch it re-parse with AI on its own.
+
+## Phase 4 — Insights, charts & budgets (Weeks 6–7)
+- [ ] Victory Native XL: category donut, daily bar chart for the month, month-over-month line
+- [ ] SQL aggregation queries (by category, day, month) + tests
+- [ ] Budgets per category / overall, with a progress ring
+- [ ] Local notifications with Notifee: daily reminder (user picks the time), budget at 80% / 100%; Android channel + `POST_NOTIFICATIONS`
+- [ ] Animated transitions when data changes (Reanimated)
+
+## Phase 5 — Polish (Week 8)
+- [ ] Onboarding (3 screens) + AI data-sharing consent screen
+- [ ] Empty states, loading skeletons, error states for every screen
+- [ ] Biometric lock (`react-native-biometrics`, optional toggle), privacy blur in the app switcher
+- [ ] CSV export (`@dr.pogodin/react-native-fs` + `react-native-share`), "Delete all data"
+- [ ] Quick action: long-press app icon → "Add by voice" (write it natively: `UIApplicationShortcutItems` + Android `shortcuts.xml`)
+- [ ] **Own native module:** replace the speech library with a `SpendwiseSpeech` Turbo Module (TS spec → Codegen → Swift + Kotlin) with on-device recognition and vocabulary hints. *This is your headline native-skills story.*
+- [ ] Accessibility pass: labels, Dynamic Type / font scaling, contrast, VoiceOver/TalkBack
+- [ ] App icon (Xcode asset catalog, Android Studio Image Asset, adaptive icon) + splash (`react-native-bootsplash`)
+- [ ] Android release hardening: R8/ProGuard on (`minifyEnabled true`) + keep rules for libraries that need them; check that the release build still works
+- [ ] Performance pass: profile, fix re-renders, **record numbers**
+
+## Phase 6 — Testing & store prep (Weeks 9–10)
+- [ ] Maestro E2E flows for the critical paths
+- [ ] Android upload keystore (`keytool`), signing config in `~/.gradle/gradle.properties` (never in git); **back up the keystore + passwords** in a password manager
+- [ ] Fastlane set up for both platforms: `fastlane android beta` → Play internal track, `fastlane ios beta` → TestFlight
+- [ ] Sentry source maps + dSYMs uploaded for release builds
+- [ ] Privacy policy + support page on GitHub Pages
+- [ ] Store listing: screenshots, short/long description, feature graphic, keywords
+- [ ] Play: internal test → **closed test with 12+ testers for 14+ days** (recruit friends/classmates *before* this week)
+- [ ] iOS: TestFlight internal → external beta
+- [ ] Fill in the Data safety form (Play) and Privacy nutrition labels (App Store)
+- [ ] See [05-RELEASE.md](05-RELEASE.md) for the full checklist
+
+## Phase 7 — Launch (Weeks 11–12)
+- [ ] Apply for Play production access, then roll out in stages (20% → 100%)
+- [ ] Submit for App Store review
+- [ ] Release checklist written down (version bump → build → test release build → upload), so hotfixes are quick (no OTA in v1)
+- [ ] Add store links + demo GIF to the README and resume
+
+## Phase 8 — Stretch (after launch; pick 1–2 for interview "depth")
+- [ ] Optional sign-in (Supabase Auth: Apple + Google) + cloud backup/sync (LWW)
+- [ ] Monthly AI insights (aggregates only)
+- [ ] Home-screen widget (iOS WidgetKit extension + Android App Widget) / Siri Shortcut (App Intents)
+- [ ] OTA JS updates with self-hosted hot-updater on Cloudflare
+- [ ] Receipt scan (camera + OCR)
+- [ ] On-device LLM parsing on supported devices
+- [ ] Hindi UI (i18n)
+- [ ] Recurring expenses (rent, subscriptions)
+
+---
+
+## Resume line (fill in the real numbers when done)
+
+> **SpendWise AI** — Voice-first expense tracker (React Native CLI, TypeScript, New Architecture) live on Google Play & the App Store. Wrote a custom Turbo Module (Swift/Kotlin) for on-device speech recognition; built an offline-first architecture (SQLite + outbox sync) and an LLM parsing pipeline (Gemini structured output, Zod validation, rule-based offline fallback) reaching **__% categorisation accuracy** on a 100-utterance eval set; voice-to-saved in **<__s**. Skia-powered charts at 60fps; serverless AI proxy on Cloudflare Workers at $0/month. **__ downloads, __★.**
