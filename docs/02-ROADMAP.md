@@ -8,19 +8,21 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 
 ## Phase 0 — Foundations (Week 1)
 - [ ] Store accounts: Google Play ($25) around Week 9, Apple ($99/yr) only when the app is ready. Until then, use the free options (see [05-RELEASE.md](05-RELEASE.md)).
-- [ ] Development environment: Xcode, Android Studio + emulator, JDK 17, Ruby + Bundler, CocoaPods, Watchman, Node LTS (official RN "Set Up Your Environment" guide)
-- [ ] pnpm workspaces monorepo: `apps/mobile`, `apps/api`, `packages/shared` (`.npmrc`: `node-linker=hoisted`)
-- [ ] `npx @react-native-community/cli@latest init SpendWiseAI` inside `apps/mobile` (TypeScript by default); turn on strict mode
-- [ ] Set the bundle ID (Xcode) and `applicationId`/`namespace` (`android/app/build.gradle`) to `com.<yourname>.spendwise`. **This can never change after release.**
-- [ ] Metro `watchFolders` for `packages/shared`; check the app imports a shared Zod schema
-- [ ] React Navigation: bottom tabs + native stack + modal screens; typed params
-- [ ] ESLint + Prettier + Husky/lint-staged; `tsc --noEmit` script
-- [ ] NativeWind + theme tokens (colours, spacing, radius, typography) + light/dark mode
-- [ ] `react-native-config` with `.env.development` / `.env.production`; Android `productFlavors` or build types and iOS schemes if you want separate dev/prod apps
+- [x] Development environment: Xcode, Android Studio + emulator, JDK 17, CocoaPods (Homebrew), Watchman, Node, pnpm
+- [x] pnpm workspaces monorepo: `apps/mobile`, `packages/shared` (`pnpm-workspace.yaml`: `nodeLinker: hoisted`); `apps/api` comes in Phase 2
+- [x] `@react-native-community/cli init` → RN 0.89.1 in `apps/mobile`, TypeScript strict (+ `noUncheckedIndexedAccess`), iOS on CocoaPods (`--skip-spm`)
+- [x] App ID `com.spendwiseai.app` on both platforms; display name "SpendWise AI". **This can never change after release.**
+- [x] Metro `watchFolders` + Android Gradle paths pointed at the hoisted root `node_modules`; the app imports `@spendwise/shared`
+- [x] React Navigation: bottom tabs (raised mic button) + native stack + modal screens; typed params
+- [x] ESLint + Prettier; `tsc --noEmit`; Jest (mobile) + Vitest (shared). *Husky/lint-staged: still to do*
+- [x] NativeWind + colour tokens as CSS variables + automatic light/dark mode
+- [x] `src/lib/money.ts` (integer paise, en-IN formatting) with tests (pulled forward from Phase 1)
+- [x] Debug builds verified: iOS simulator ✅, Android APK ✅
+- [ ] `react-native-config` with `.env.development` / `.env.production` (do it in Phase 2, when the API URL exists)
 - [ ] Run on a **real Android phone** (USB debugging) and a **real iPhone** (Xcode → Personal Team)
-- [ ] GitHub Actions: lint + typecheck + test on PRs
-- [ ] Sentry wired up (`npx @sentry/wizard -i reactNative`) to catch crashes from day 1
-- [ ] `CLAUDE.md` / AI-tool conventions file (see [06-AI-TOOLS.md](06-AI-TOOLS.md))
+- [x] GitHub Actions: lint + typecheck + test on PRs
+- [ ] Sentry wired up (`npx @sentry/wizard -i reactNative`). Needs your free Sentry account + DSN
+- [x] `CLAUDE.md` / AI-tool conventions file (see [06-AI-TOOLS.md](06-AI-TOOLS.md))
 - [ ] Start a `docs/NATIVE-NOTES.md` file: every Xcode/Gradle/Pods error you hit and how you fixed it
 
 **Demo:** a blank app with tabs running on your physical Android phone and iPhone.

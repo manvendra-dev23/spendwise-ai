@@ -236,4 +236,8 @@ Not in v1, because Microsoft's CodePush was shut down in 2025, and store release
 
 | Date | Problem / decision | What I tried | Outcome / metric |
 |---|---|---|---|
-| | | | |
+| 2026-12-24 | pnpm monorepo: Android build couldn't find `@react-native/gradle-plugin` | pnpm `nodeLinker: hoisted` puts every dep in the root `node_modules`, but the RN template hard-codes `../node_modules`. Pointed `settings.gradle` + `reactNativeDir`/`codegenDir`/`cliFile` at the root; Metro `watchFolders` at the repo root | Both platforms build; app imports `@spendwise/shared` |
+| 2026-12-24 | Red screen: Zod 4 "Export namespace should be first transformed by @babel/plugin-transform-export-namespace-from" | Zod 4 ships `export * as core` syntax that RN's Babel preset doesn't transform. Added the plugin, restarted Metro with `--reset-cache` | Fixed. Lesson: unit tests (Node/Jest) passed, only the real Metro bundle caught it, so always run the app |
+| 2026-12-24 | iOS: SPM vs CocoaPods | RN 0.87+ defaults to Swift Package Manager; chose CocoaPods (`--skip-spm`) for third-party library support | Pods install in ~75s |
+| 2026-12-24 | Theme: dark/light without `dark:` on every element | Palette (hex) → CSS variables via NativeWind `vars()` at the root; Tailwind colours are `rgb(var(--color-x) / <alpha-value>)` | `bg-surface`, `text-muted`, `bg-primary/15` all switch with the system theme |
+| 2026-12-24 | Money as integer paise | `toMinor()` uses exponent shifting because `1.005 * 100 = 100.4999…`; `parseAmountInput()` uses string maths | 28 tests incl. float-drift cases |

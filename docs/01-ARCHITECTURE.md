@@ -27,7 +27,7 @@
 | Area | Choice | Why | Alternatives considered |
 |---|---|---|---|
 | Framework | **React Native CLI (`@react-native-community/cli`), latest stable RN, TypeScript strict, New Architecture (default since RN 0.76), Hermes** | Full ownership of the native `ios/` and `android/` projects: you learn Xcode, Gradle, CocoaPods, signing and native modules first-hand. No dependency on Expo tooling | Expo + EAS (faster to ship, less native exposure), Flutter (not React) |
-| Navigation | **React Navigation 7** (native stack + bottom tabs, static config for type inference) | The standard RN navigation library; native screen transitions; deep-link config | Expo Router (needs Expo), react-native-navigation (Wix; heavier native setup) |
+| Navigation | **React Navigation 7** (native stack + bottom tabs; classic API with typed param lists in `src/navigation/types.ts`) | The standard RN navigation library; native screen transitions; deep-link config | Expo Router (needs Expo), react-native-navigation (Wix; heavier native setup) |
 | Local DB | **SQLite via `@op-engineering/op-sqlite` + Drizzle ORM** | Relational data that needs aggregations (`SUM … GROUP BY category, month`) for charts; JSI-based, so it's very fast; Drizzle gives a typed schema and migrations (`drizzle-orm/op-sqlite`) | WatermelonDB (more complex, sync built in), Realm (deprecated by MongoDB), AsyncStorage (key-value, can't aggregate) |
 | Reading DB data in the UI | **TanStack Query hooks over repositories**; every write invalidates the matching query keys | One caching/loading model for local *and* remote data; easy to explain | op-sqlite `reactiveExecute` (built-in live queries), a custom event emitter |
 | Key-value store | **MMKV (`react-native-mmkv`)** | Synchronous and very fast; holds settings, onboarding flags, Zustand persistence | AsyncStorage (async and slower) |
@@ -45,6 +45,7 @@
 | Crash reporting | **Sentry** (free tier) | Source maps, release health | Crashlytics |
 | CI/CD | **GitHub Actions** (lint/test + Android release build on free Linux runners) + **Fastlane** (signing, building and uploading to both stores). iOS release builds run on your Mac | Free; Fastlane is the industry standard for native release automation | Bitrise, Codemagic (both have free tiers), EAS Build (works with CLI apps too) |
 | OTA updates | **None in v1**; stretch: self-hosted **hot-updater** (open source, can run on Cloudflare) | Microsoft CodePush was shut down in 2025. Store releases are enough for v1 | EAS Update (works in CLI apps but adds Expo modules) |
+| iOS dependencies | **CocoaPods** (installed via Homebrew) | RN 0.87+ defaults to Swift Package Manager, but CocoaPods has the widest third-party library support (op-sqlite, MMKV, Skia…) | Swift Package Manager (revisit once the libraries we use support it) |
 | Env config | **`react-native-config`** (`.env.development`, `.env.production`) | API base URL per environment | `react-native-dotenv` |
 | E2E tests | **Maestro** | Simple YAML flows, no native setup needed | Detox (deeper integration, heavier setup) |
 
@@ -173,7 +174,7 @@ spendwise-ai/
 │   │   ├── metro.config.js     # watchFolders → ../../packages/shared (monorepo)
 │   │   ├── babel.config.js     # reanimated plugin (last), nativewind, inline-import for .sql migrations
 │   │   ├── .env.development / .env.production   # NOT secret — bundled into the app
-│   │   └── Gemfile             # pins CocoaPods + Fastlane versions
+│   │   └── Gemfile             # template file; CocoaPods comes from Homebrew (system Ruby is too old)
 │   └── api/                    # Cloudflare Worker (Hono)
 │       ├── src/
 │       │   ├── index.ts
@@ -184,8 +185,9 @@ spendwise-ai/
 ├── packages/
 │   └── shared/                 # Zod schemas, category list, types (used by BOTH apps)
 ├── docs/                       # ← these planning docs
-└── package.json                # pnpm workspaces (+ .npmrc `node-linker=hoisted` — RN/Metro
-                                #  and CocoaPods autolinking work best with a flat node_modules)
+├── pnpm-workspace.yaml         # workspaces + `nodeLinker: hoisted` (RN/Metro and autolinking
+│                               #  work best with a flat node_modules at the repo root)
+└── package.json                # root scripts: start, ios, android, pods, lint, typecheck, test
 ```
 
 **Rules:** screen files stay thin and only compose feature components. Features own their own hooks and components. Only repositories talk to the DB. Only `services/api` talks to the network.

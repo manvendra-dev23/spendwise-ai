@@ -1,0 +1,34 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { AddManualScreen } from '../screens/AddManualScreen';
+import { AddVoiceScreen } from '../screens/AddVoiceScreen';
+import { ExpenseDetailScreen } from '../screens/ExpenseDetailScreen';
+import { TabNavigator } from './TabNavigator';
+import type { RootStackParamList } from './types';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+export function RootNavigator() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen name="Tabs" component={TabNavigator} options={{ headerShown: false }} />
+      <Stack.Group screenOptions={{ presentation: 'modal' }}>
+        <Stack.Screen
+          name="AddVoice"
+          component={AddVoiceScreen}
+          options={{ title: 'Add by voice' }}
+        />
+        <Stack.Screen
+          name="AddManual"
+          component={AddManualScreen}
+          options={{ title: 'Add expense' }}
+        />
+      </Stack.Group>
+      <Stack.Screen
+        name="ExpenseDetail"
+        component={ExpenseDetailScreen}
+        options={{ title: 'Expense' }}
+      />
+    </Stack.Navigator>
+  );
+}
