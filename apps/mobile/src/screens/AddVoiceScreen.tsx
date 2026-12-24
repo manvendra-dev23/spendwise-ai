@@ -7,6 +7,7 @@ import { DraftCard } from '../features/voice/components/DraftCard';
 import { HoldToTalkButton } from '../features/voice/components/HoldToTalkButton';
 import { kickOutbox } from '../features/outbox/OutboxHost';
 import { draftToInput, parseStatusFor } from '../features/voice/drafts';
+import { useSettingsStore } from '../features/settings/store';
 import { haptics } from '../features/voice/haptics';
 import { pendingCapture } from '../features/voice/pendingCapture';
 import { useVoiceCapture } from '../features/voice/useVoiceCapture';
@@ -26,6 +27,7 @@ export function AddVoiceScreen({ navigation, route }: Props) {
   const createMany = useCreateExpenses();
   const deleteMany = useDeleteExpenses();
   const showSnackbar = useSnackbar(s => s.show);
+  const aiEnabled = useSettingsStore(s => s.aiConsent);
   const typeInstead = () => navigation.replace('AddManual');
 
   if (permission === 'unsupported') {
@@ -56,7 +58,7 @@ export function AddVoiceScreen({ navigation, route }: Props) {
   if (state.status === 'review') {
     const save = async () => {
       const now = new Date();
-      const parseStatus = parseStatusFor(state.origin, state.touched);
+      const parseStatus = parseStatusFor(state.origin, state.touched, aiEnabled);
       const inputs = state.drafts.map(draft =>
         draftToInput(draft, { transcript: state.transcript, parseStatus, now }),
       );

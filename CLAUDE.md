@@ -22,6 +22,9 @@ React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · Ty
 - API (`apps/api`): Hono app in `src/app.ts` (`createApp({ createProvider })` for tests); `pnpm api:dev` (wrangler on :8787; phone needs `pnpm api:reverse`), `pnpm api:deploy`, `pnpm eval` (live Gemini eval; key from `apps/api/.dev.vars`). Bump `PROMPT_VERSION` on every prompt change. Keep `src/parse/jsonSchema.ts` in sync with `ParsedExpense` (a test enforces it). Never log transcripts.
 - LLM contract: amounts in major units (app converts to minor), `date` is the user's local `YYYY-MM-DD`.
 - Speech: Turbo Module spec `apps/mobile/src/specs/NativeSpendwiseSpeech.ts` (Codegen via `codegenConfig` in apps/mobile/package.json); iOS `ios/SpendWiseAI/Speech/` (Swift + ObjC++ wrapper), Android `android/app/src/main/java/com/spendwiseai/app/speech/` (registered in `MainApplication.kt`). Change the spec → `pnpm pods` + rebuild both. JS goes through `src/features/voice/speechService.ts`.
+- AI consent: `aiConsent` in the settings store (asked in onboarding). Off → no network parse, voice results saved `manual`, outbox runner paused. Respect it in any new network feature.
+- Deep links `spendwise://…` in `src/navigation/linking.ts`; quick actions use them (iOS via SceneDelegate → `Settings` key `pendingShortcut`). App lock + iOS switcher cover: `src/features/security/`. Export/erase: `src/features/data/` ("Delete all data" is the one hard delete).
+- Brand: edit `apps/mobile/scripts/generate-brand.mjs`, then `pnpm --filter @spendwise/mobile brand` and `… splash`. The bootsplash CLI rewrites AndroidManifest.xml; check its diff.
 - `patches/` holds `pnpm patch` fixes to dependencies (registered in `pnpm-workspace.yaml`); recreate them when upgrading the patched package.
 
 ## Conventions

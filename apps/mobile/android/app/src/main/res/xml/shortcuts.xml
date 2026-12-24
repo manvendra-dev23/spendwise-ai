@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static launcher shortcuts. Each opens a deep link that React Navigation routes. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_voice"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_voice"
+        android:shortcutShortLabel="@string/shortcut_voice_short"
+        android:shortcutLongLabel="@string/shortcut_voice_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="spendwise://add/voice"
+            android:targetPackage="com.spendwiseai.app"
+            android:targetClass="com.spendwiseai.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_manual"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_manual"
+        android:shortcutShortLabel="@string/shortcut_manual_short"
+        android:shortcutLongLabel="@string/shortcut_manual_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="spendwise://add/manual"
+            android:targetPackage="com.spendwiseai.app"
+            android:targetClass="com.spendwiseai.app.MainActivity" />
+    </shortcut>
+</shortcuts>

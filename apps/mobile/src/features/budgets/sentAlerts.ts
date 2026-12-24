@@ -21,3 +21,6 @@ export const sentAlerts = {
     storage.set(KEY, JSON.stringify([...new Set([...kept, ...keys])]));
   },
 };
+
+/** Used by "Delete all data". */
+export const clearSentAlertsStorage = (): void => storage.clearAll();

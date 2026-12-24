@@ -49,4 +49,8 @@ describe('voice drafts', () => {
     expect(parseStatusFor('local', false)).toBe('local');
     expect(parseStatusFor('local', true)).toBe('manual');
   });
+
+  it('never waits for AI when the user turned it off', () => {
+    expect(parseStatusFor('local', false, false)).toBe('manual');
+  });
 });

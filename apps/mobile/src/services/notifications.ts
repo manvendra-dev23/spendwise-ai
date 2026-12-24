@@ -90,3 +90,8 @@ export async function showBudgetNotification(
     ios: { foregroundPresentationOptions: { banner: true, list: true, sound: true } },
   });
 }
+
+/** Cancels the reminder and clears shown notifications (used by "Delete all data"). */
+export async function cancelAllNotifications(): Promise<void> {
+  await notifee.cancelAllNotifications();
+}

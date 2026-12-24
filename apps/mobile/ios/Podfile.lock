@@ -2218,6 +2218,30 @@ PODS:
     - React-perflogger (= 0.89.1)
     - ReactNativeDependencies
   - ReactNativeDependencies (0.89.1)
+  - RNBootSplash (7.4.1):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-FabricImage
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - RNDateTimePicker (9.3.1):
     - hermes-engine
     - RCTRequired
@@ -2522,6 +2546,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - RNShare (12.3.1):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-FabricImage
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - RNSVG (15.16.2):
     - hermes-engine
     - RCTRequired
@@ -2746,6 +2794,7 @@ DEPENDENCIES:
   - ReactCodegen (from `build/generated/ios/ReactCodegen`)
   - ReactCommon/turbomodule/core (from `../../../node_modules/react-native/ReactCommon`)
   - ReactNativeDependencies (from `../../../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec`)
+  - RNBootSplash (from `../../../node_modules/react-native-bootsplash`)
   - "RNDateTimePicker (from `../../../node_modules/@react-native-community/datetimepicker`)"
   - RNGestureHandler (from `../../../node_modules/react-native-gesture-handler`)
   - RNKeychain (from `../../../node_modules/react-native-keychain`)
@@ -2753,6 +2802,7 @@ DEPENDENCIES:
   - RNReactNativeHapticFeedback (from `../../../node_modules/react-native-haptic-feedback`)
   - RNReanimated (from `../../../node_modules/react-native-reanimated`)
   - RNScreens (from `../../../node_modules/react-native-screens`)
+  - RNShare (from `../../../node_modules/react-native-share`)
   - RNSVG (from `../../../node_modules/react-native-svg`)
   - RNWorklets (from `../../../node_modules/react-native-worklets`)
   - SocketRocket (from `build/rndeps-facades/SocketRocket`)
@@ -2946,6 +2996,8 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/react-native/ReactCommon"
   ReactNativeDependencies:
     :podspec: "../../../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec"
+  RNBootSplash:
+    :path: "../../../node_modules/react-native-bootsplash"
   RNDateTimePicker:
     :path: "../../../node_modules/@react-native-community/datetimepicker"
   RNGestureHandler:
@@ -2960,6 +3012,8 @@ EXTERNAL SOURCES:
     :path: "../../../node_modules/react-native-reanimated"
   RNScreens:
     :path: "../../../node_modules/react-native-screens"
+  RNShare:
+    :path: "../../../node_modules/react-native-share"
   RNSVG:
     :path: "../../../node_modules/react-native-svg"
   RNWorklets:
@@ -3062,6 +3116,7 @@ SPEC CHECKSUMS:
   ReactCodegen: 9d4e1a094383b3098b04f702cca22997ffbda5fa
   ReactCommon: 08a74d480097e3f7e21006b77f4c6d37b1f73e57
   ReactNativeDependencies: 890532ff89b1599792ad71429ec6a2b4f47a5907
+  RNBootSplash: eb35023c173619f7c7d1c14bd3edd1b18149ca72
   RNDateTimePicker: 8abb698916485ae939494d478b1e6ec748c753a9
   RNGestureHandler: aabc5140ff1f537adc2baa042c484e74ae794293
   RNKeychain: df60a54b024b77a5eee67aeb2d2a2d5817b516a7
@@ -3069,6 +3124,7 @@ SPEC CHECKSUMS:
   RNReactNativeHapticFeedback: 70faf51bbeac06075a1d466239fb563f150c5de4
   RNReanimated: af41aec3cc11a2c536b32757d63f5ba845e70132
   RNScreens: e3f237337e7a16bf6bf1ab02323207b8a82d3688
+  RNShare: 0e9a16cee57394f6ce6fb02ce9c35f0d1b4b0139
   RNSVG: 8a159b4b930e2b0f466dfc1d52fa5c38963c5eb6
   RNWorklets: e6eb3acc082576ff485d4f919754d0b443e8b8b6
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871

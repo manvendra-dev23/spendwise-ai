@@ -31,3 +31,6 @@ export const pendingCapture = {
     storage.remove(KEY);
   },
 };
+
+/** Used by "Delete all data". */
+export const clearPendingCaptureStorage = (): void => storage.clearAll();

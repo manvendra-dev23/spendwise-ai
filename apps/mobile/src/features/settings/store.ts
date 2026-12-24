@@ -18,6 +18,18 @@ const mmkvStorage: StateStorage = {
 export type ThemePreference = 'light' | 'dark' | 'system';
 
 interface SettingsState {
+  /** Finished (or skipped) the first-run intro. */
+  onboarded: boolean;
+  /**
+   * The user agreed to send transcripts (text only) to the AI. Off = nothing
+   * leaves the phone: the on-device parser reads entries and no re-parse is queued.
+   */
+  aiConsent: boolean;
+  completeOnboarding: (aiConsent: boolean) => void;
+  setAiConsent: (aiConsent: boolean) => void;
+  /** Require Face ID / fingerprint / device passcode to open the app. */
+  appLock: boolean;
+  setAppLock: (appLock: boolean) => void;
   theme: ThemePreference;
   setTheme: (theme: ThemePreference) => void;
   currency: string;
@@ -35,6 +47,12 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     set => ({
+      onboarded: false,
+      aiConsent: false,
+      completeOnboarding: aiConsent => set({ onboarded: true, aiConsent }),
+      setAiConsent: aiConsent => set({ aiConsent }),
+      appLock: false,
+      setAppLock: appLock => set({ appLock }),
       theme: 'light',
       setTheme: theme => set({ theme }),
       currency: 'INR',
@@ -48,3 +66,9 @@ export const useSettingsStore = create<SettingsState>()(
     { name: 'settings', version: 1, storage: createJSONStorage(() => mmkvStorage) },
   ),
 );
+
+/** Back to first-run defaults (used by "Delete all data"). */
+export function resetSettings(): void {
+  storage.clearAll();
+  useSettingsStore.setState(useSettingsStore.getInitialState(), true);
+}

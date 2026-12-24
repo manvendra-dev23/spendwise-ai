@@ -33,6 +33,9 @@ interface Deps {
   resumeTranscript?: string;
 }
 
+/** Thrown (and caught) to skip the AI when the user hasn't allowed it. */
+class AiDisabledError extends Error {}
+
 /**
  * Orchestrates one voice capture: permission -> native speech session -> AI parse
  * (with an on-device fallback) -> reviewable drafts. UI state lives in the
@@ -46,6 +49,7 @@ export function useVoiceCapture({
   const [state, dispatch] = useReducer(voiceReducer, initialVoiceState);
   const [permission, setPermission] = useState<VoicePermission>('checking');
   const currency = useSettingsStore(s => s.currency);
+  const aiEnabled = useSettingsStore(s => s.aiConsent);
   /** 0..1 microphone level, animated on the UI thread by Reanimated. */
   const volume = useSharedValue(0);
   const session = useRef<SpeechSession | null>(null);
@@ -88,6 +92,8 @@ export function useVoiceCapture({
     async (transcript: string) => {
       const now = new Date();
       try {
+        // AI off: don't touch the network at all; read it on the phone.
+        if (!aiEnabled) throw new AiDisabledError();
         const response = await parse({
           transcript,
           now: toIsoWithOffset(now),
@@ -117,9 +123,12 @@ export function useVoiceCapture({
             type: 'PARSED',
             drafts: draftsFromParse(local, uuidv7),
             origin: 'local',
-            notice: offline
-              ? 'You’re offline, so this was read on your phone. Check the details.'
-              : 'The AI couldn’t help this time, so this was read on your phone. Check the details.',
+            notice:
+              error instanceof AiDisabledError
+                ? 'Read on your phone (AI is off). Check the details.'
+                : offline
+                ? 'You’re offline, so this was read on your phone. Check the details.'
+                : 'The AI couldn’t help this time, so this was read on your phone. Check the details.',
           });
           return;
         }
@@ -135,7 +144,7 @@ export function useVoiceCapture({
         });
       }
     },
-    [parse, currency],
+    [parse, currency, aiEnabled],
   );
 
   // Resume once, on mount.

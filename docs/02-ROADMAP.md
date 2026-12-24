@@ -93,15 +93,17 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [ ] Watch the daily reminder fire (incl. after a reboot on the OnePlus); check charts in light mode
 
 ## Phase 5 — Polish (Week 8)
-- [ ] Onboarding (3 screens) + AI data-sharing consent screen
+- [x] Onboarding (3 screens) + AI consent screen; consent off = nothing leaves the phone (local parse saved as final, outbox paused); toggle in Settings → Privacy
 - [ ] Empty states, loading skeletons, error states for every screen
-- [ ] Biometric lock (`react-native-biometrics`, optional toggle), privacy blur in the app switcher
-- [ ] CSV export (`@dr.pogodin/react-native-fs` + `react-native-share`), "Delete all data"
-- [ ] Quick action: long-press app icon → "Add by voice" (write it natively: `UIApplicationShortcutItems` + Android `shortcuts.xml`)
-- [ ] **Own native module:** replace the speech library with a `SpendwiseSpeech` Turbo Module (TS spec → Codegen → Swift + Kotlin) with on-device recognition and vocabulary hints. *This is your headline native-skills story.*
+- [x] App lock (optional): no extra library. A Keychain/Keystore item with "biometrics or device passcode" access control, so the OS makes the unlock decision; asks again after 60 s in the background
+- [x] App-switcher privacy: Android `setRecentsScreenshotEnabled(false)` (API 33+), iOS cover view while inactive
+- [x] CSV export via `react-native-share` (base64 data URL, no file-system library; UTF-8 BOM for Excel) + "Delete all data" (real erase + VACUUM, back to onboarding)
+- [x] Quick actions written natively: `UIApplicationShortcutItems` + SceneDelegate, Android `shortcuts.xml`; both end up as `spendwise://` deep links (React Navigation `linking`)
+- [x] ~~Own native module~~ done in Phase 2 (`SpendwiseSpeech`)
 - [ ] Accessibility pass: labels, Dynamic Type / font scaling, contrast, VoiceOver/TalkBack
-- [ ] App icon (Xcode asset catalog, Android Studio Image Asset, adaptive icon) + splash (`react-native-bootsplash`)
+- [x] App icon generated from one SVG (`pnpm brand`: iOS 1024 + Android legacy, round, adaptive and themed/monochrome) + splash with `react-native-bootsplash` (`pnpm splash`), hidden once the DB is ready
 - [ ] Android release hardening: R8/ProGuard on (`minifyEnabled true`) + keep rules for libraries that need them; check that the release build still works
+- [ ] **You:** try app lock on the phone (fingerprint prompt) and the quick actions from the launcher; check the themed icon (Android 13+ "Themed icons")
 - [ ] Performance pass: profile, fix re-renders, **record numbers**
 
 ## Phase 6 — Testing & store prep (Weeks 9–10)

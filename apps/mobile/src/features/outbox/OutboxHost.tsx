@@ -7,6 +7,7 @@ import { useExpenseRepository, useOutboxRepository } from '../../db/DatabaseProv
 import { api } from '../../services/api';
 import { useSnackbar } from '../../ui';
 import { expenseKeys } from '../expenses/hooks';
+import { useSettingsStore } from '../settings/store';
 import { createOutboxRunner, type RunResult } from './runner';
 
 const listeners = new Set<() => void>();
@@ -38,6 +39,9 @@ export function OutboxHost() {
   const queryClient = useQueryClient();
   const showSnackbar = useSnackbar(state => state.show);
 
+  // Without consent nothing is sent: jobs wait until AI is turned on.
+  const aiEnabled = useSettingsStore(state => state.aiConsent);
+
   const runner = useMemo(
     () =>
       createOutboxRunner({
@@ -50,6 +54,7 @@ export function OutboxHost() {
   );
 
   useEffect(() => {
+    if (!aiEnabled) return;
     let disposed = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -98,7 +103,7 @@ export function OutboxHost() {
       unsubscribeNet();
       listeners.delete(run);
     };
-  }, [runner, queryClient, showSnackbar]);
+  }, [aiEnabled, runner, queryClient, showSnackbar]);
 
   return null;
 }

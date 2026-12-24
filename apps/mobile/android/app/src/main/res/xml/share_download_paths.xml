@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Overrides react-native-share's file of the same name (app resources win over
+  library ones). The library writes base64 "data:" shares (our CSV export) to
+  externalCacheDir/Download, which its own list doesn't cover, so sharing failed
+  with "Failed to find configured root". Keep its two entries and add that one.
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-path name="rnshare1" path="Download/" />
+    <cache-path name="rnshare2" path="/" />
+    <external-cache-path name="rnshare3" path="Download/" />
+</paths>

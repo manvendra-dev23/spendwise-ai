@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import BootSplash from 'react-native-bootsplash';
 import { createBudgetRepository, type BudgetRepository } from '../features/budgets/repository';
+import { createDataRepository, type DataRepository } from '../features/data/repository';
 import { createExpenseRepository, type ExpenseRepository } from '../features/expenses/repository';
 import { createInsightsRepository, type InsightsRepository } from '../features/insights/repository';
 import { createOutboxRepository, type OutboxRepository } from '../features/outbox/repository';
@@ -14,6 +16,7 @@ interface Repositories {
   outbox: OutboxRepository;
   insights: InsightsRepository;
   budgets: BudgetRepository;
+  data: DataRepository;
 }
 
 type State =
@@ -43,6 +46,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
               outbox: createOutboxRepository(db),
               insights: createInsightsRepository(db),
               budgets: createBudgetRepository(db),
+              data: createDataRepository(db),
             },
           });
         }
@@ -59,6 +63,12 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, []);
+
+  // The native splash stays up until the database is open (or failed), so the
+  // first frame the user sees is real content, not a blank screen.
+  useEffect(() => {
+    if (state.status !== 'loading') BootSplash.hide({ fade: true }).catch(() => {});
+  }, [state.status]);
 
   if (state.status === 'loading') {
     return <View className="flex-1 bg-background" />;
@@ -90,3 +100,4 @@ export const useExpenseRepository = (): ExpenseRepository => useRepositories().e
 export const useOutboxRepository = (): OutboxRepository => useRepositories().outbox;
 export const useInsightsRepository = (): InsightsRepository => useRepositories().insights;
 export const useBudgetRepository = (): BudgetRepository => useRepositories().budgets;
+export const useDataRepository = (): DataRepository => useRepositories().data;

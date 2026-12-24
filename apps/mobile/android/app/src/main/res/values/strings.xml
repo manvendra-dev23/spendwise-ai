@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">SpendWise AI</string>
+    <string name="shortcut_voice_short">Add by voice</string>
+    <string name="shortcut_voice_long">Add an expense by voice</string>
+    <string name="shortcut_manual_short">Add manually</string>
+    <string name="shortcut_manual_long">Add an expense manually</string>
 </resources>

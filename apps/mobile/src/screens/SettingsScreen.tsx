@@ -1,9 +1,16 @@
-import React from 'react';
-import { Linking, Pressable, Switch, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, Linking, Pressable, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronRight, Target } from 'lucide-react-native';
+import { ChevronRight, Download, Target, Trash2 } from 'lucide-react-native';
 import { CategoryIcon } from '../features/expenses/components/CategoryIcon';
+import { useEraseAllData, useExportCsv } from '../features/data/hooks';
 import { useCategories } from '../features/expenses/hooks';
+import {
+  UNLOCK_METHODS,
+  canUseAppLock,
+  disableAppLock,
+  enableAppLock,
+} from '../features/security/appLock';
 import { useSettingsStore, type ThemePreference } from '../features/settings/store';
 import {
   cancelDailyReminder,
@@ -93,6 +100,8 @@ export function SettingsScreen() {
   const navigation = useNavigation();
   const { palette } = useTheme();
   const { categories } = useCategories();
+  const aiConsent = useSettingsStore(state => state.aiConsent);
+  const setAiConsent = useSettingsStore(state => state.setAiConsent);
   const theme = useSettingsStore(state => state.theme);
   const setTheme = useSettingsStore(state => state.setTheme);
   const reminder = useSettingsStore(state => state.reminder);
@@ -100,6 +109,52 @@ export function SettingsScreen() {
   const budgetAlerts = useSettingsStore(state => state.budgetAlerts);
   const setBudgetAlerts = useSettingsStore(state => state.setBudgetAlerts);
   const showSnackbar = useSnackbar(state => state.show);
+  const appLock = useSettingsStore(state => state.appLock);
+  const setAppLock = useSettingsStore(state => state.setAppLock);
+  const [lockAvailable, setLockAvailable] = useState(false);
+  useEffect(() => {
+    canUseAppLock().then(setLockAvailable);
+  }, []);
+  const exportCsv = useExportCsv();
+  const eraseAll = useEraseAllData();
+
+  const toggleAppLock = async (enabled: boolean) => {
+    try {
+      if (enabled) {
+        // Turning it on asks once, which proves it works on this device.
+        if (await enableAppLock()) setAppLock(true);
+      } else {
+        await disableAppLock();
+        setAppLock(false);
+      }
+    } catch {
+      showSnackbar({ message: 'Couldn’t change app lock' });
+    }
+  };
+
+  const onExport = async () => {
+    try {
+      const count = await exportCsv();
+      if (count === 0) showSnackbar({ message: 'No expenses to export yet' });
+    } catch {
+      showSnackbar({ message: 'Couldn’t export' });
+    }
+  };
+
+  const onErase = () =>
+    Alert.alert(
+      'Delete all data?',
+      'Every expense, budget and setting on this phone is erased. This can’t be undone. Export first if you want a copy.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete everything',
+          style: 'destructive',
+          onPress: () =>
+            eraseAll().catch(() => showSnackbar({ message: 'Couldn’t delete everything' })),
+        },
+      ],
+    );
 
   /** Asks once; if refused, points to system settings (the OS won't ask again). */
   const ensurePermission = async () => {
@@ -131,6 +186,31 @@ export function SettingsScreen() {
       <Card>
         <SectionLabel>Appearance</SectionLabel>
         <Segmented options={THEMES} value={theme} onChange={setTheme} />
+      </Card>
+
+      <Card>
+        <SectionLabel>Privacy</SectionLabel>
+        <SettingRow
+          title="Read entries with AI"
+          subtitle={
+            aiConsent
+              ? 'What you say is sent as text to be understood. Not stored by us.'
+              : 'Off: entries are read on this phone and nothing is sent.'
+          }
+          value={aiConsent}
+          onChange={setAiConsent}
+        />
+        {lockAvailable ? (
+          <>
+            <View className="my-3 h-px bg-border" />
+            <SettingRow
+              title="App lock"
+              subtitle={`Ask for ${UNLOCK_METHODS} when opening SpendWise`}
+              value={appLock}
+              onChange={toggleAppLock}
+            />
+          </>
+        ) : null}
       </Card>
 
       <Pressable
@@ -178,6 +258,30 @@ export function SettingsScreen() {
             setBudgetAlerts(enabled);
           }}
         />
+      </Card>
+
+      <Card className="gap-1">
+        <SectionLabel>Your data</SectionLabel>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onExport}
+          className="flex-row items-center gap-3 py-2.5 active:opacity-60"
+        >
+          <Download size={20} color={palette.foreground} />
+          <View className="flex-1">
+            <Text className="text-[15px] text-foreground">Export as CSV</Text>
+            <Text className="mt-0.5 text-[13px] text-muted">Opens in Excel, Sheets or Numbers</Text>
+          </View>
+        </Pressable>
+        <View className="h-px bg-border" />
+        <Pressable
+          accessibilityRole="button"
+          onPress={onErase}
+          className="flex-row items-center gap-3 py-2.5 active:opacity-60"
+        >
+          <Trash2 size={20} color={palette.danger} />
+          <Text className="flex-1 text-[15px] text-danger">Delete all data</Text>
+        </Pressable>
       </Card>
 
       <Card>

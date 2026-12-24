@@ -24,3 +24,8 @@ export const keychainDeviceStore: DeviceStore = {
     });
   },
 };
+
+/** Forget this install's device identity (used by "Delete all data"). */
+export async function clearDeviceIdentity(): Promise<void> {
+  await Keychain.resetGenericPassword({ service: SERVICE });
+}

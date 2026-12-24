@@ -63,8 +63,15 @@ export function draftToInput(
  * - Parsed on the phone and saved untouched: 'local' (+ an outbox job: the AI will
  *   refine it later).
  * - Parsed on the phone but edited by the user: 'manual' (a human checked it).
+ * - AI turned off by the user: 'manual' (no re-parse will ever be queued).
  */
-export function parseStatusFor(origin: DraftOrigin, touched: boolean): ParseStatus {
+export function parseStatusFor(
+  origin: DraftOrigin,
+  touched: boolean,
+  aiEnabled = true,
+): ParseStatus {
   if (origin === 'llm') return 'llm';
+  // With AI off there is nothing to wait for: the user reviewed and saved it.
+  if (!aiEnabled) return 'manual';
   return touched ? 'manual' : 'local';
 }
