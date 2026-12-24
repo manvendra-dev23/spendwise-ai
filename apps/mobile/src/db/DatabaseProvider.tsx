@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { createBudgetRepository, type BudgetRepository } from '../features/budgets/repository';
 import { createExpenseRepository, type ExpenseRepository } from '../features/expenses/repository';
+import { createInsightsRepository, type InsightsRepository } from '../features/insights/repository';
 import { createOutboxRepository, type OutboxRepository } from '../features/outbox/repository';
 import { createDatabase } from './createDatabase';
 import { runMigrations } from './migrate';
@@ -10,6 +12,8 @@ import { seedDefaultCategories } from './seed';
 interface Repositories {
   expenses: ExpenseRepository;
   outbox: OutboxRepository;
+  insights: InsightsRepository;
+  budgets: BudgetRepository;
 }
 
 type State =
@@ -37,6 +41,8 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
             repositories: {
               expenses: createExpenseRepository(db),
               outbox: createOutboxRepository(db),
+              insights: createInsightsRepository(db),
+              budgets: createBudgetRepository(db),
             },
           });
         }
@@ -82,3 +88,5 @@ function useRepositories(): Repositories {
 
 export const useExpenseRepository = (): ExpenseRepository => useRepositories().expenses;
 export const useOutboxRepository = (): OutboxRepository => useRepositories().outbox;
+export const useInsightsRepository = (): InsightsRepository => useRepositories().insights;
+export const useBudgetRepository = (): BudgetRepository => useRepositories().budgets;

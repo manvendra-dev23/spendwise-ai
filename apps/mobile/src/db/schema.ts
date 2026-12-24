@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 /**
  * Database schema (SQLite via op-sqlite on device, sql.js in tests).
@@ -83,7 +83,38 @@ export const outbox = sqliteTable(
   table => [index('outbox_next_attempt_idx').on(table.nextAttemptAt)],
 );
 
+/**
+ * Monthly spending limits. `category_id` NULL = the overall budget.
+ * One budget per category: a unique index (NULLs count as distinct in SQLite,
+ * so it doesn't cover the overall one), plus a partial unique index that allows
+ * only one row WHERE category_id IS NULL.
+ */
+export const budgets = sqliteTable(
+  'budgets',
+  {
+    id: text('id').primaryKey(),
+    categoryId: text('category_id').references(() => categories.id),
+    /** Only monthly budgets for now; the column keeps weekly/yearly possible. */
+    period: text('period', { enum: ['month'] })
+      .notNull()
+      .default('month'),
+    /** Integer minor units, like every amount. */
+    limitMinor: integer('limit_minor').notNull(),
+    currency: text('currency').notNull(),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  table => [
+    uniqueIndex('budgets_category_unique').on(table.categoryId),
+    uniqueIndex('budgets_overall_unique')
+      .on(table.period)
+      .where(sql`${table.categoryId} IS NULL`),
+    check('budgets_limit_positive', sql`${table.limitMinor} > 0`),
+  ],
+);
+
 export type CategoryRow = typeof categories.$inferSelect;
 export type ExpenseRow = typeof expenses.$inferSelect;
 export type NewExpenseRow = typeof expenses.$inferInsert;
 export type OutboxRow = typeof outbox.$inferSelect;
+export type BudgetRow = typeof budgets.$inferSelect;

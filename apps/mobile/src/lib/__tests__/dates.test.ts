@@ -1,14 +1,16 @@
 import {
+  addDaysToKey,
   addMonths,
   dateFromKey,
+  daysInMonth,
   formatDayLabel,
   formatMonthLabel,
   monthDateRange,
+  nextOccurrence,
+  toIsoWithOffset,
   toLocalDateKey,
   toMonthKey,
   withDay,
-  addDaysToKey,
-  toIsoWithOffset,
 } from '../dates';
 
 // Dates are built with local-time constructors, so these tests pass in any timezone.
@@ -80,5 +82,33 @@ describe('toIsoWithOffset', () => {
     const iso = toIsoWithOffset(date);
     expect(iso).toMatch(/^2026-12-23T13:05:09[+-]\d{2}:\d{2}$/);
     expect(new Date(iso).getTime()).toBe(date.getTime());
+  });
+});
+
+describe('daysInMonth', () => {
+  it.each([
+    ['2026-12', 31],
+    ['2026-11', 30],
+    ['2027-02', 28],
+    ['2028-02', 29],
+  ])('%s has %i days', (monthKey, days) => {
+    expect(daysInMonth(monthKey)).toBe(days);
+  });
+});
+
+describe('nextOccurrence (daily reminder)', () => {
+  const at = (h: number, m: number, d = 24) => new Date(2026, 11, d, h, m);
+
+  it('is later today when the time is still ahead', () => {
+    expect(nextOccurrence(21, 0, at(9, 15))).toEqual(at(21, 0));
+  });
+
+  it('is tomorrow when the time has passed, or is right now', () => {
+    expect(nextOccurrence(21, 0, at(22, 0))).toEqual(at(21, 0, 25));
+    expect(nextOccurrence(21, 0, at(21, 0))).toEqual(at(21, 0, 25));
+  });
+
+  it('rolls over the month end', () => {
+    expect(nextOccurrence(8, 30, new Date(2026, 11, 31, 9))).toEqual(new Date(2027, 0, 1, 8, 30));
   });
 });

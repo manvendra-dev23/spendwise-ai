@@ -50,7 +50,7 @@ idle → (press) → listening [pulsing + live text]
 ## 5. Libraries for the UI
 - `nativewind` (styling), `react-native-reanimated`, `react-native-gesture-handler`
 - `@gorhom/bottom-sheet` (voice sheet, filters)
-- `@shopify/flash-list` (lists), `victory-native` + `@shopify/react-native-skia` (charts, waveform)
+- `@shopify/flash-list` (lists), `victory-native` + `react-native-skia` 2.x (charts, progress ring, waveform)
 - `lottie-react-native` (onboarding illustrations), `react-native-haptic-feedback`, `@react-native-community/blur`
 - `sonner-native` or a custom toast for snackbars; `react-native-safe-area-context`, `react-native-screens`
 - `react-native-svg` + `lucide-react-native` for icons

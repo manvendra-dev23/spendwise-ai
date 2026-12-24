@@ -3,7 +3,7 @@
 Voice-first expense tracker. The full plan is in `docs/` (start with docs/01-ARCHITECTURE.md and docs/02-ROADMAP.md).
 
 ## Stack
-React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · TypeScript strict · React Navigation 7 · NativeWind · Reanimated · op-sqlite + Drizzle (reads via TanStack Query; writes invalidate keys) · MMKV · react-native-keychain · react-native-haptic-feedback · Zustand · Zod · Victory Native XL (Skia) · FlashList · Notifee · Fastlane. Native modules are Turbo Modules (TS spec + Codegen), never old bridge `RCTBridgeModule`. Backend: Cloudflare Worker + Hono in `apps/api`. Shared Zod schemas in `packages/shared`. pnpm workspaces.
+React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · TypeScript strict · React Navigation 7 · NativeWind · Reanimated · op-sqlite + Drizzle (reads via TanStack Query; writes invalidate keys) · MMKV · react-native-keychain · react-native-haptic-feedback · Zustand · Zod · Victory Native XL (`react-native-skia` 2.x, the unscoped package) · FlashList · react-native-notify-kit (maintained Notifee fork, same API) · Fastlane. Native modules are Turbo Modules (TS spec + Codegen), never old bridge `RCTBridgeModule`. Backend: Cloudflare Worker + Hono in `apps/api`. Shared Zod schemas in `packages/shared`. pnpm workspaces.
 
 ## Layout & commands
 - App ID: `com.spendwiseai.app` (both platforms). RN 0.89, React Navigation 7 classic API with typed param lists in `src/navigation/types.ts`.
@@ -15,6 +15,8 @@ React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · Ty
 - Month/day queries filter on `local_date` (YYYY-MM-DD, user's local day), not `occurred_at`.
 - Data access in components goes through the TanStack Query hooks in `src/features/expenses/hooks.ts`.
 - Multi-statement writes use `inTransaction(db, fn)` from `src/db/transaction.ts` (one connection, so transactions are queued); never call `db.transaction` directly.
+- Budgets: `features/budgets/` (`status.ts` is pure: levels at 80% / 100%, which alerts to send). `BudgetAlertsHost` notifies from data changes, once per month + budget + limit (keys in MMKV). Insights queries live in `features/insights/repository.ts`; their query keys sit under `['expenses', …]` so expense writes refresh charts.
+- Notifications only through `src/services/notifications.ts` (channels, permission, inexact daily reminder; `SCHEDULE_EXACT_ALARM` is removed from the manifest on purpose).
 - Outbox (`src/features/outbox/`): network work queued in the same transaction as the data. The re-parse runner only updates rows still `parse_status='local'` and never changes amounts (mismatch → `needs_review`); user edits make rows `manual`. Call `kickOutbox()` after queuing a job.
 - API (`apps/api`): Hono app in `src/app.ts` (`createApp({ createProvider })` for tests); `pnpm api:dev` (wrangler on :8787; phone needs `pnpm api:reverse`), `pnpm api:deploy`, `pnpm eval` (live Gemini eval; key from `apps/api/.dev.vars`). Bump `PROMPT_VERSION` on every prompt change. Keep `src/parse/jsonSchema.ts` in sync with `ParsedExpense` (a test enforces it). Never log transcripts.
 - LLM contract: amounts in major units (app converts to minor), `date` is the user's local `YYYY-MM-DD`.

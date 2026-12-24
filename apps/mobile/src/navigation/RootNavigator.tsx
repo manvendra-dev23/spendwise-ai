@@ -2,6 +2,7 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AddManualScreen } from '../screens/AddManualScreen';
 import { AddVoiceScreen } from '../screens/AddVoiceScreen';
+import { BudgetsScreen } from '../screens/BudgetsScreen';
 import { ExpenseDetailScreen } from '../screens/ExpenseDetailScreen';
 import { TabNavigator } from './TabNavigator';
 import type { RootStackParamList } from './types';
@@ -26,6 +27,7 @@ export function RootNavigator() {
           })}
         />
       </Stack.Group>
+      <Stack.Screen name="Budgets" component={BudgetsScreen} options={{ title: 'Budgets' }} />
       <Stack.Screen
         name="ExpenseDetail"
         component={ExpenseDetailScreen}

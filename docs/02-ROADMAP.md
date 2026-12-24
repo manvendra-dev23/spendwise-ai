@@ -84,11 +84,13 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 **Demo:** turn on airplane mode, log by voice, turn airplane mode off, and watch it re-parse with AI on its own.
 
 ## Phase 4 — Insights, charts & budgets (Weeks 6–7)
-- [ ] Victory Native XL: category donut, daily bar chart for the month, month-over-month line
-- [ ] SQL aggregation queries (by category, day, month) + tests
-- [ ] Budgets per category / overall, with a progress ring
-- [ ] Local notifications with Notifee: daily reminder (user picks the time), budget at 80% / 100%; Android channel + `POST_NOTIFICATIONS`
-- [ ] Animated transitions when data changes (Reanimated)
+- [x] Victory Native XL 45 (on `react-native-skia` 2.x): category donut, daily bar chart for the month, 6-month line; month switcher on Insights
+- [x] SQL aggregation queries (by category, day, month; gaps filled with 0) + tests
+- [x] Budgets per category / overall (`budgets` table, migration `0002_budgets`), Skia progress ring on Home and the Budgets screen; amber at 80%, red only when over
+- [x] Local notifications with **react-native-notify-kit** (Notifee was archived in April 2026; the fork keeps its API): daily reminder (pick a time), budget alerts at 80% / 100% once per month + limit; Android channels + `POST_NOTIFICATIONS`; inexact alarm, no exact-alarm permission
+- [x] Animated transitions when data changes: the ring animates on the UI thread (Reanimated shared value → Skia), bars and line animate between values
+- [x] Tested on the phone: charts with real data; budgets set → ring animates; crossing 80% / 100% → one alert each
+- [ ] Watch the daily reminder fire (incl. after a reboot on the OnePlus); check charts in light mode
 
 ## Phase 5 — Polish (Week 8)
 - [ ] Onboarding (3 screens) + AI data-sharing consent screen

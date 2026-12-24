@@ -19,6 +19,12 @@ interface SettingsState {
   /** Pre-selects the payment method the user picked last time. */
   lastPaymentMethod: PaymentMethod | null;
   setLastPaymentMethod: (method: PaymentMethod | null) => void;
+  /** Daily "log your spends" reminder (local notification), off until the user turns it on. */
+  reminder: { enabled: boolean; hour: number; minute: number };
+  setReminder: (reminder: { enabled: boolean; hour: number; minute: number }) => void;
+  /** Notify at 80% / 100% of a budget. */
+  budgetAlerts: boolean;
+  setBudgetAlerts: (enabled: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -27,6 +33,10 @@ export const useSettingsStore = create<SettingsState>()(
       currency: 'INR',
       lastPaymentMethod: null,
       setLastPaymentMethod: method => set({ lastPaymentMethod: method }),
+      reminder: { enabled: false, hour: 21, minute: 0 },
+      setReminder: reminder => set({ reminder }),
+      budgetAlerts: true,
+      setBudgetAlerts: budgetAlerts => set({ budgetAlerts }),
     }),
     { name: 'settings', version: 1, storage: createJSONStorage(() => mmkvStorage) },
   ),

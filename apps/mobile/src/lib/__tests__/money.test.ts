@@ -1,4 +1,4 @@
-import { formatMoney, parseAmountInput, toMinor } from '../money';
+import { formatCompactMoney, formatMoney, parseAmountInput, toMinor } from '../money';
 
 describe('toMinor', () => {
   it.each([
@@ -60,5 +60,21 @@ describe('formatMoney', () => {
 
   it('formats other currencies and locales', () => {
     expect(formatMoney(199, { currency: 'USD', locale: 'en-US' })).toBe('$1.99');
+  });
+});
+
+describe('formatCompactMoney', () => {
+  it.each([
+    [0, 'INR', '₹0'],
+    [45000, 'INR', '₹450'],
+    [120000, 'INR', '₹1.2k'],
+    [1500000, 'INR', '₹15k'],
+    [15000000, 'INR', '₹1.5L'],
+    [250000000, 'INR', '₹25L'],
+    [2000000000, 'INR', '₹2Cr'],
+    [250000000, 'USD', '$2.5M'],
+    [-120000, 'INR', '-₹1.2k'],
+  ])('%i %s → %s', (minor, currency, expected) => {
+    expect(formatCompactMoney(minor, currency)).toBe(expected);
   });
 });

@@ -8,9 +8,19 @@ export interface MigrationBundle {
 
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 
+/** "0002_budgets" → 2. drizzle-kit prefixes every tag with its journal index. */
+const indexOfTag = (tag: string): number | null => {
+  const match = /^(\d+)_/.exec(tag);
+  return match?.[1] ? Number(match[1]) : null;
+};
+
 /**
  * Applies drizzle-kit generated migrations that haven't run yet, each one inside a
  * transaction, and records them in `__migrations`. Safe to call on every launch.
+ *
+ * A migration counts as applied by its index ("0002"), not its full name:
+ * drizzle-kit picks random names that we rename, and a renamed migration that
+ * already ran on a device must not run again.
  */
 export async function runMigrations(
   executor: SqlExecutor,
@@ -20,12 +30,12 @@ export async function runMigrations(
     'CREATE TABLE IF NOT EXISTS __migrations (tag TEXT PRIMARY KEY NOT NULL, applied_at TEXT NOT NULL)',
   );
   const appliedRows = await executor.query('SELECT tag FROM __migrations');
-  const alreadyApplied = new Set(appliedRows.map(row => String(row[0])));
+  const appliedIndexes = new Set(appliedRows.map(row => indexOfTag(String(row[0]))));
   const newlyApplied: string[] = [];
 
   const entries = [...bundle.journal.entries].sort((a, b) => a.idx - b.idx);
   for (const entry of entries) {
-    if (alreadyApplied.has(entry.tag)) {
+    if (appliedIndexes.has(entry.idx)) {
       continue;
     }
     const key = `m${String(entry.idx).padStart(4, '0')}`;

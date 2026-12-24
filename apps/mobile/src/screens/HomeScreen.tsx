@@ -1,13 +1,15 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useBudgetStatuses } from '../features/budgets/hooks';
+import { levelColor } from '../features/budgets/levelColor';
 import { ExpenseRow } from '../features/expenses/components/ExpenseRow';
 import { useCategories, useMonthSummary, useRecentExpenses } from '../features/expenses/hooks';
 import { pendingCapture, type PendingCapture } from '../features/voice/pendingCapture';
 import { greetingFor } from '../lib/greeting';
 import { toMonthKey } from '../lib/dates';
 import { formatMoney } from '../lib/money';
-import { Button, Card, OfflineBanner, Screen, SectionLabel } from '../ui';
+import { Button, Card, OfflineBanner, ProgressRing, Screen, SectionLabel, useTheme } from '../ui';
 
 const TOP_CATEGORY_COUNT = 4;
 
@@ -17,6 +19,8 @@ export function HomeScreen() {
   const { data: summary } = useMonthSummary(monthKey);
   const { data: recent = [] } = useRecentExpenses(5);
   const { byId } = useCategories();
+  const { palette } = useTheme();
+  const overallBudget = useBudgetStatuses(monthKey)?.find(s => s.budget.categoryId === null);
 
   const spent = summary?.spentMinor ?? 0;
   const transactionCount = (summary?.expenseCount ?? 0) + (summary?.incomeCount ?? 0);
@@ -56,20 +60,59 @@ export function HomeScreen() {
         </Card>
       ) : null}
 
-      <Card>
-        <SectionLabel>Spent this month</SectionLabel>
-        <Text
-          className="text-5xl font-bold text-foreground"
-          style={{ fontVariant: ['tabular-nums'] }}
-        >
-          {formatMoney(spent)}
-        </Text>
-        <Text className="mt-1 text-base text-muted">
-          {transactionCount} {transactionCount === 1 ? 'transaction' : 'transactions'}
-          {summary && summary.incomeMinor > 0
-            ? ` · ${formatMoney(summary.incomeMinor)} received`
-            : ''}
-        </Text>
+      <Card className="flex-row items-center">
+        <View className="flex-1">
+          <SectionLabel>Spent this month</SectionLabel>
+          <Text
+            className="text-4xl font-bold text-foreground"
+            style={{ fontVariant: ['tabular-nums'] }}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+          >
+            {formatMoney(spent)}
+          </Text>
+          <Text className="mt-1 text-base text-muted">
+            {transactionCount} {transactionCount === 1 ? 'transaction' : 'transactions'}
+            {summary && summary.incomeMinor > 0
+              ? ` · ${formatMoney(summary.incomeMinor)} received`
+              : ''}
+          </Text>
+          {overallBudget ? (
+            <Text className="mt-1 text-sm text-muted">
+              {overallBudget.remainingMinor >= 0
+                ? `${formatMoney(overallBudget.remainingMinor)} left of ${formatMoney(
+                    overallBudget.budget.limitMinor,
+                  )}`
+                : `${formatMoney(-overallBudget.remainingMinor)} over budget`}
+            </Text>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => navigation.navigate('Budgets')}
+            >
+              <Text className="mt-2 text-sm font-semibold text-primary">Set a monthly budget</Text>
+            </Pressable>
+          )}
+        </View>
+        {overallBudget ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Budget ${Math.round(overallBudget.ratio * 100)}% used`}
+            onPress={() => navigation.navigate('Budgets')}
+          >
+            <ProgressRing
+              progress={overallBudget.ratio}
+              color={levelColor(overallBudget.level, palette)}
+              trackColor={palette['surface-muted']}
+              size={88}
+            >
+              <Text className="text-base font-bold text-foreground">
+                {Math.round(overallBudget.ratio * 100)}%
+              </Text>
+            </ProgressRing>
+          </Pressable>
+        ) : null}
       </Card>
 
       {topCategories.length > 0 ? (

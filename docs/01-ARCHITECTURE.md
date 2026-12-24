@@ -218,7 +218,8 @@ expenses {
   deleted_at      TEXT NULL      // soft delete (needed for undo + future sync)
 }
 categories { id, name, icon, color, is_default, sort_order, archived }
-budgets    { id, category_id NULL (NULL = overall), period 'month', limit_minor, created_at }
+budgets    { id, category_id NULL (NULL = overall), period 'month', limit_minor, currency, created_at, updated_at }
+           -- UNIQUE(category_id) + partial UNIQUE(period) WHERE category_id IS NULL: one budget per category, one overall
 outbox     { id, kind 'parse'|'backup', payload JSON, attempts, next_attempt_at, last_error, created_at }
 ```
 
@@ -357,7 +358,7 @@ With the CLI, **you edit native config directly**: permission strings go in `ios
 | Speech recognition | Our Turbo Module `SpendwiseSpeech` (`src/specs/NativeSpendwiseSpeech.ts`, `ios/SpendWiseAI/Speech/`, `android/.../speech/`) | `en-IN`, partial results as typed Codegen events, `contextualStrings` / `EXTRA_BIASING_STRINGS` towards "Swiggy, Zomato, lakh…", on-device when available. Android's recognizer stops at the first pause, so the module restarts rounds until JS calls `stop()`; JS auto-stops after 2.5 s of silence |
 | Audio recording (Whisper fallback) | `react-native-audio-recorder-player` (or its successor) | Record AAC/m4a, cap at 60s |
 | Haptics | `react-native-haptic-feedback` | Light tap on mic press, success notification on save |
-| Local notifications | `@notifee/react-native` | Daily "log your spends" reminder, budget at 80%/100%. No Firebase needed for *local* notifications. Android 13+ needs the `POST_NOTIFICATIONS` runtime permission; Android needs a notification channel |
+| Local notifications | `react-native-notify-kit` (the maintained, New-Architecture fork of Notifee, which was archived in April 2026; same API) | Daily "log your spends" reminder, budget at 80%/100%. No Firebase needed for *local* notifications. Android 13+ needs the `POST_NOTIFICATIONS` runtime permission; Android needs a notification channel. The reminder uses an inexact alarm, so the app doesn't ask for `SCHEDULE_EXACT_ALARM` (Play restricts it to alarm/calendar apps) |
 | Biometric app lock | `react-native-biometrics` (or Keychain access control) | `NSFaceIDUsageDescription` in Info.plist |
 | Secure storage | `react-native-keychain` | Keychain / Keystore |
 | Network status | `@react-native-community/netinfo` | Triggers the outbox |

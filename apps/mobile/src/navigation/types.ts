@@ -16,6 +16,7 @@ export type RootStackParamList = {
   /** With `expenseId` the form edits that expense; without it, it adds a new one. */
   AddManual: { expenseId?: string } | undefined;
   ExpenseDetail: { id: string };
+  Budgets: undefined;
 };
 
 // Makes useNavigation()/navigation.navigate() type-checked everywhere without generics.

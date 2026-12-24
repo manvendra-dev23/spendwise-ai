@@ -96,3 +96,34 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 export function currencySymbol(currency: string): string {
   return CURRENCY_SYMBOLS[currency.toUpperCase()] ?? `${currency.toUpperCase()} `;
 }
+
+/**
+ * Short labels for chart axes: ₹450, ₹1.2k, ₹15k, ₹1.5L, ₹2Cr (lakh/crore for
+ * INR, k/M elsewhere). Written by hand: Hermes' Intl `notation: 'compact'`
+ * support varies by platform.
+ */
+export function formatCompactMoney(amountMinor: number, currency = 'INR'): string {
+  const major = Math.round(amountMinor / 10 ** minorDigits(currency));
+  const symbol = currencySymbol(currency);
+  const sign = major < 0 ? '-' : '';
+  const value = Math.abs(major);
+  const scales: [number, string][] =
+    currency.toUpperCase() === 'INR'
+      ? [
+          [1e7, 'Cr'],
+          [1e5, 'L'],
+          [1e3, 'k'],
+        ]
+      : [
+          [1e6, 'M'],
+          [1e3, 'k'],
+        ];
+  for (const [size, suffix] of scales) {
+    if (value >= size) {
+      const scaled = value / size;
+      const text = scaled < 10 ? String(Math.round(scaled * 10) / 10) : String(Math.round(scaled));
+      return `${sign}${symbol}${text}${suffix}`;
+    }
+  }
+  return `${sign}${symbol}${value}`;
+}

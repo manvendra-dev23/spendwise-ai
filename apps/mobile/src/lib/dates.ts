@@ -43,6 +43,12 @@ export function monthDateRange(monthKey: string): { start: string; end: string }
   return { start: `${monthKey}-01`, end: `${addMonths(monthKey, 1)}-01` };
 }
 
+/** Number of days in a month: daysInMonth('2026-02') === 28. */
+export function daysInMonth(monthKey: string): number {
+  const { year, month } = parseMonthKey(monthKey);
+  return new Date(year, month, 0, 12).getDate();
+}
+
 /** Today's date with the time-of-day of `now`, moved to `dateKey`'s calendar day. */
 export function withDay(dateKey: string, now: Date): Date {
   const day = dateFromKey(dateKey);
@@ -105,4 +111,12 @@ export function toIsoWithOffset(date: Date): string {
       date.getSeconds(),
     )}` + `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
   );
+}
+
+/** The next time the clock shows hour:minute (today if still ahead, else tomorrow). */
+export function nextOccurrence(hour: number, minute: number, now: Date): Date {
+  const next = new Date(now);
+  next.setHours(hour, minute, 0, 0);
+  if (next.getTime() <= now.getTime()) next.setDate(next.getDate() + 1);
+  return next;
 }

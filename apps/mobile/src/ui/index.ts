@@ -3,6 +3,7 @@ export { Card } from './components/Card';
 export { Chip } from './components/Chip';
 export { EmptyState } from './components/EmptyState';
 export { OfflineBanner } from './components/OfflineBanner';
+export { ProgressRing } from './components/ProgressRing';
 export { Screen } from './components/Screen';
 export { SectionLabel } from './components/SectionLabel';
 export { SnackbarHost } from './components/SnackbarHost';
