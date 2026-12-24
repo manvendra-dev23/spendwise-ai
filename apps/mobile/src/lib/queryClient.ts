@@ -14,15 +14,15 @@ import { QueryClient } from '@tanstack/react-query';
  */
 export const createQueryClient = () =>
   new QueryClient({
-  defaultOptions: {
-    queries: {
-      networkMode: 'always',
-      staleTime: Infinity,
-      retry: false,
-      throwOnError: (_error, query) => query.state.data === undefined,
+    defaultOptions: {
+      queries: {
+        networkMode: 'always',
+        staleTime: Infinity,
+        retry: false,
+        throwOnError: (_error, query) => query.state.data === undefined,
+      },
+      mutations: { networkMode: 'always', retry: false },
     },
-    mutations: { networkMode: 'always', retry: false },
-  },
-});
+  });
 
 export const queryClient = createQueryClient();

@@ -10,7 +10,16 @@ import { useSettingsStore } from '../features/settings/store';
 import { toMonthKey } from '../lib/dates';
 import { requestNotificationPermission } from '../services/notifications';
 import { formatMoney } from '../lib/money';
-import { Card, ProgressRing, Screen, SectionLabel, Skeleton, useSnackbar, useTheme } from '../ui';
+import {
+  Card,
+  fontScaleCap,
+  ProgressRing,
+  Screen,
+  SectionLabel,
+  Skeleton,
+  useSnackbar,
+  useTheme,
+} from '../ui';
 
 /** Which budget the editor is open for: a category id, null for overall, undefined = closed. */
 type Editing = string | null | undefined;
@@ -74,10 +83,15 @@ export function BudgetsScreen() {
               size={140}
               strokeWidth={14}
             >
-              <Text className="text-2xl font-bold text-foreground">
+              <Text
+                maxFontSizeMultiplier={fontScaleCap.inShape}
+                className="text-2xl font-bold text-foreground"
+              >
                 {Math.round(overall.ratio * 100)}%
               </Text>
-              <Text className="text-xs text-muted">used</Text>
+              <Text maxFontSizeMultiplier={fontScaleCap.inShape} className="text-xs text-muted">
+                used
+              </Text>
             </ProgressRing>
             <Text className="text-base text-foreground">{describe(overall, currency)}</Text>
             <Text className="text-sm text-primary">Edit monthly budget</Text>

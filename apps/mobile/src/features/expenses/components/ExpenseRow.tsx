@@ -54,9 +54,17 @@ function ExpenseRowView({ expense, category, onPress, onCard = false }: ExpenseR
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${isIncome ? 'received' : 'spent'} ${amount}${
-        expense.parseStatus === 'needs_review' ? ', needs review' : ''
-      }`}
+      accessibilityLabel={[
+        title,
+        expense.merchant ? category?.name : null,
+        `${isIncome ? 'received' : 'spent'} ${amount}`,
+        expense.note,
+        expense.parseStatus === 'needs_review' ? 'needs review' : null,
+        expense.parseStatus === 'local' ? 'waiting for AI' : null,
+      ]
+        .filter(Boolean)
+        .join(', ')}
+      accessibilityHint="Opens details"
       onPress={() => onPress?.(expense)}
       className={`flex-row items-center gap-3 py-2.5 active:opacity-60 ${
         onCard ? 'bg-surface' : 'bg-background'

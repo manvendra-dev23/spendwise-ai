@@ -194,6 +194,7 @@ export function ExpenseForm({ initial, submitLabel, submitting, onSubmit }: Expe
         <TextInput
           value={merchant}
           onChangeText={setMerchant}
+          accessibilityLabel="Where (merchant)"
           placeholder="Where? e.g. Swiggy"
           placeholderTextColor={palette.muted}
           maxLength={MERCHANT_MAX_LENGTH}
@@ -203,6 +204,7 @@ export function ExpenseForm({ initial, submitLabel, submitting, onSubmit }: Expe
         <TextInput
           value={note}
           onChangeText={setNote}
+          accessibilityLabel="Note"
           placeholder="Note"
           placeholderTextColor={palette.muted}
           maxLength={NOTE_MAX_LENGTH}

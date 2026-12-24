@@ -13,4 +13,4 @@ export { Skeleton, SkeletonRow } from './components/Skeleton';
 export { SnackbarHost } from './components/SnackbarHost';
 export { useSnackbar } from './snackbar';
 export { ThemeProvider, useTheme } from './theme/ThemeProvider';
-export { tabularNums } from './typography';
+export { LARGE_TEXT_SCALE, fontScaleCap, tabularNums } from './typography';

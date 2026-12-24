@@ -1,11 +1,12 @@
 import React from 'react';
+import { StyleSheet, Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { ChartPie, House, ReceiptText, Settings } from 'lucide-react-native';
 import { HomeScreen } from '../screens/HomeScreen';
 import { InsightsScreen } from '../screens/InsightsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { TransactionsScreen } from '../screens/TransactionsScreen';
-import { useTheme } from '../ui';
+import { fontScaleCap, useTheme } from '../ui';
 import { MicTabButton } from './MicTabButton';
 import { renderScreenLayout } from './ScreenErrorBoundary';
 import type { TabParamList } from './types';
@@ -21,6 +22,18 @@ const tabIcon =
   ({ color, size }: { color: string; size: number }) =>
     <Icon color={color} size={size} />;
 
+/** Tab label with a capped text size, so "Transactions" isn't cut to "Trans…". */
+const renderTabLabel = ({ color, children }: { color: string; children: string }) => (
+  <Text
+    numberOfLines={1}
+    adjustsFontSizeToFit
+    maxFontSizeMultiplier={fontScaleCap.tabLabel}
+    style={[styles.tabLabel, { color }]}
+  >
+    {children}
+  </Text>
+);
+
 export function TabNavigator() {
   const { palette } = useTheme();
 
@@ -33,6 +46,7 @@ export function TabNavigator() {
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.muted,
         tabBarStyle: { backgroundColor: palette.surface, borderTopColor: palette.border },
+        tabBarLabel: renderTabLabel,
       }}
     >
       <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarIcon: tabIcon(House) }} />
@@ -59,3 +73,7 @@ export function TabNavigator() {
     </Tab.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  tabLabel: { fontSize: 11, fontWeight: '500' },
+});

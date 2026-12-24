@@ -111,6 +111,7 @@ export function DraftCard({ draft, categories, forceReview, onChange, onRemove }
         <TextInput
           value={draft.merchant ?? ''}
           onChangeText={text => onChange({ merchant: text || null })}
+          accessibilityLabel="Where (merchant)"
           placeholder="Where? e.g. Swiggy"
           placeholderTextColor={palette.muted}
           maxLength={MERCHANT_MAX_LENGTH}
@@ -119,6 +120,7 @@ export function DraftCard({ draft, categories, forceReview, onChange, onRemove }
         <TextInput
           value={draft.note ?? ''}
           onChangeText={text => onChange({ note: text || null })}
+          accessibilityLabel="Note"
           placeholder="Note"
           placeholderTextColor={palette.muted}
           maxLength={NOTE_MAX_LENGTH}

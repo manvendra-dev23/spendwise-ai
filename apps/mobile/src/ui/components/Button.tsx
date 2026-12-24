@@ -25,9 +25,10 @@ export function Button({ label, variant = 'primary', className, ...props }: Butt
   return (
     <Pressable
       accessibilityRole="button"
+      // Pressable reports `disabled` to screen readers itself; this shows it.
       className={`items-center rounded-xl px-5 py-3.5 active:opacity-80 ${
         containerClass[variant]
-      } ${className ?? ''}`}
+      } ${props.disabled ? 'opacity-50' : ''} ${className ?? ''}`}
       {...props}
     >
       <Text className={`text-base font-semibold ${labelClass[variant]}`}>{label}</Text>

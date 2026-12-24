@@ -15,6 +15,8 @@ export function Chip({ label, selected = false, onPress, accessibilityLabel }: C
       accessibilityState={{ selected }}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
+      // ~32dp tall: extend the touch area towards the 44–48dp guideline.
+      hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
       className={`rounded-full border px-3.5 py-1.5 active:opacity-70 ${
         selected ? 'border-primary bg-primary/10' : 'border-border bg-surface'
       }`}

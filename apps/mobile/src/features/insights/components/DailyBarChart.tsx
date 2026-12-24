@@ -4,11 +4,13 @@ import { Bar, CartesianChart } from 'victory-native';
 import { formatCompactMoney, minorDigits } from '../../../lib/money';
 import { useTheme } from '../../../ui';
 import type { DayTotal } from '../repository';
-import { chartFont } from './chartFont';
+import { describeDailyChart } from '../chartDescriptions';
+import { useChartFont } from './chartFont';
 
 /** One bar per day of the month. */
 export function DailyBarChart({ days, currency }: { days: DayTotal[]; currency: string }) {
   const { palette } = useTheme();
+  const chartFont = useChartFont();
   const divisor = 10 ** minorDigits(currency);
   const data = useMemo(
     () => days.map(d => ({ day: d.day, amount: d.totalMinor / divisor })),
@@ -17,7 +19,12 @@ export function DailyBarChart({ days, currency }: { days: DayTotal[]; currency: 
   const lastDay = days.length;
 
   return (
-    <View style={styles.box}>
+    <View
+      style={styles.box}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={describeDailyChart(days, currency)}
+    >
       <CartesianChart
         data={data}
         xKey="day"

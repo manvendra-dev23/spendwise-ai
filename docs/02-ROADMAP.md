@@ -100,7 +100,8 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [x] CSV export via `react-native-share` (base64 data URL, no file-system library; UTF-8 BOM for Excel) + "Delete all data" (real erase + VACUUM, back to onboarding)
 - [x] Quick actions written natively: `UIApplicationShortcutItems` + SceneDelegate, Android `shortcuts.xml`; both end up as `spendwise://` deep links (React Navigation `linking`)
 - [x] ~~Own native module~~ done in Phase 2 (`SpendwiseSpeech`)
-- [ ] Accessibility pass: labels, Dynamic Type / font scaling, contrast, VoiceOver/TalkBack
+- [x] Accessibility pass: WCAG AA contrast enforced by a test (3 light colours darkened); large text checked at Android 2.0 / iOS AX5 (one-line hero amounts, stacked Home card, capped display text); headers, field labels, radio `checked`, chart text summaries; snackbar timing (WCAG 2.2.1); voice result/errors announced, nothing spoken while listening; TalkBack tree audited (no unlabelled controls); app-lock lockout fixed
+- [ ] **You:** a quick VoiceOver run on a real iPhone when you have one
 - [x] App icon generated from one SVG (`pnpm brand`: iOS 1024 + Android legacy, round, adaptive and themed/monochrome) + splash with `react-native-bootsplash` (`pnpm splash`), hidden once the DB is ready
 - [x] Android release hardening: R8 + `shrinkResources` on; no app keep rules needed (libraries ship theirs). Release APK (arm64) tested on the phone: data, charts, speech module, share sheet, deep links
 - [x] App lock tried on the phone

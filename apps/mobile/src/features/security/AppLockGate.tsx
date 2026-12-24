@@ -18,6 +18,7 @@ const RELOCK_AFTER_MS = 60_000;
 export function AppLockGate({ children }: { children: React.ReactNode }) {
   const { palette } = useTheme();
   const appLock = useSettingsStore(state => state.appLock);
+  const setAppLock = useSettingsStore(state => state.setAppLock);
   const [locked, setLocked] = useState(appLock);
   const [covered, setCovered] = useState(false);
   const backgroundedAt = useRef<number | null>(null);
@@ -27,11 +28,13 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
     if (prompting.current) return;
     prompting.current = true;
     try {
-      if (await unlock()) setLocked(false);
+      const result = await unlock();
+      if (result === 'unavailable') setAppLock(false); // see UnlockResult
+      if (result !== 'cancelled') setLocked(false);
     } finally {
       prompting.current = false;
     }
-  }, []);
+  }, [setAppLock]);
 
   useEffect(() => {
     if (!appLock) setLocked(false);

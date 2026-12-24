@@ -1,5 +1,6 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { fontScaleCap } from '../typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface ScreenProps {
@@ -30,7 +31,13 @@ export function Screen({
     >
       {title ? (
         <View className="flex-row items-center justify-between">
-          <Text className="text-[28px] font-bold tracking-tight text-foreground">{title}</Text>
+          <Text
+            accessibilityRole="header"
+            maxFontSizeMultiplier={fontScaleCap.title}
+            className="shrink text-[28px] font-bold tracking-tight text-foreground"
+          >
+            {title}
+          </Text>
           {headerRight}
         </View>
       ) : null}

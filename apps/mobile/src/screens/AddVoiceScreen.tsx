@@ -11,6 +11,7 @@ import { useSettingsStore } from '../features/settings/store';
 import { haptics } from '../features/voice/haptics';
 import { pendingCapture } from '../features/voice/pendingCapture';
 import { useVoiceCapture } from '../features/voice/useVoiceCapture';
+import { useVoiceAnnouncements } from '../features/voice/announcements';
 import { deviceTimeZone, toIsoWithOffset } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import type { RootStackParamList } from '../navigation/types';
@@ -23,6 +24,7 @@ const EXAMPLES = ['“450 on lunch at Swiggy”', '“Uber 230 yesterday”', '�
 export function AddVoiceScreen({ navigation, route }: Props) {
   const voice = useVoiceCapture({ resumeTranscript: route.params?.resumeTranscript });
   const { state, permission } = voice;
+  useVoiceAnnouncements(state);
   const { categories } = useCategories();
   const createMany = useCreateExpenses();
   const deleteMany = useDeleteExpenses();
@@ -166,9 +168,9 @@ export function AddVoiceScreen({ navigation, route }: Props) {
         <View className="mt-3 min-h-16 w-full items-center px-2">
           {processing ? <ActivityIndicator className="mb-2" /> : null}
           {transcript ? (
-            <Text accessibilityLiveRegion="polite" className="text-center text-lg text-foreground">
-              “{transcript}”
-            </Text>
+            // Not a live region: TalkBack would read partial transcripts aloud into the mic.
+            // The result is announced once instead (useVoiceAnnouncements).
+            <Text className="text-center text-lg text-foreground">“{transcript}”</Text>
           ) : state.status === 'idle' ? (
             <>
               {permission === 'undetermined' ? (

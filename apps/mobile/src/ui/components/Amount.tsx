@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { formatMoney } from '../../lib/money';
-import { tabularNums } from '../typography';
+import { fontScaleCap, tabularNums } from '../typography';
 
 interface AmountProps {
   amountMinor: number;
@@ -29,7 +29,17 @@ export function Amount({
   const match = /^(-?)([^\d-]*)(.*)$/.exec(formatted);
   const [, sign = '', symbol = '', digits = formatted] = match ?? [];
   return (
-    <Text className={className} style={tabularNums} accessibilityLabel={`${prefix}${formatted}`}>
+    // One line, always: a wrapped amount ("₹5," / "307") is easy to misread.
+    // It grows with the system text size up to a cap, then shrinks to fit.
+    <Text
+      className={className}
+      style={tabularNums}
+      accessibilityLabel={`${prefix}${formatted}`}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.5}
+      maxFontSizeMultiplier={fontScaleCap.hero}
+    >
       {prefix}
       {sign}
       <Text className={symbolClassName}>{symbol.trim()}</Text>

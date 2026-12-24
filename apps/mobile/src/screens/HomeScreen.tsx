@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Mic } from 'lucide-react-native';
 import { useBudgetStatuses } from '../features/budgets/hooks';
@@ -16,6 +16,8 @@ import {
   Amount,
   Button,
   Card,
+  fontScaleCap,
+  LARGE_TEXT_SCALE,
   OfflineBanner,
   ProgressRing,
   Screen,
@@ -36,6 +38,8 @@ export function HomeScreen() {
   const { byId } = useCategories();
   const { palette } = useTheme();
   const categoryColor = useCategoryColor();
+  // With large system text the ring no longer fits beside the amount: stack them.
+  const stacked = useWindowDimensions().fontScale >= LARGE_TEXT_SCALE;
   // undefined while loading: don't offer "Set a monthly budget" before we know.
   const budgetStatuses = useBudgetStatuses(monthKey);
   const overallBudget = budgetStatuses?.find(s => s.budget.categoryId === null);
@@ -78,8 +82,8 @@ export function HomeScreen() {
         </Card>
       ) : null}
 
-      <Card className="flex-row items-center p-5">
-        <View className="flex-1 pr-3">
+      <Card className={stacked ? 'gap-4 p-5' : 'flex-row items-center p-5'}>
+        <View className={stacked ? '' : 'flex-1 pr-3'}>
           <Text className="text-[13px] font-medium text-muted">
             Spent in {formatMonthLabel(monthKey).split(' ')[0]}
           </Text>
@@ -130,19 +134,26 @@ export function HomeScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Budget ${Math.round(overallBudget.ratio * 100)}% used`}
+            accessibilityHint="Opens budgets"
             onPress={() => navigation.navigate('Budgets')}
+            className={stacked ? 'self-center' : ''}
           >
             <ProgressRing
               progress={overallBudget.ratio}
               color={levelColor(overallBudget.level, palette)}
               trackColor={palette['surface-muted']}
-              size={84}
+              size={stacked ? 112 : 84}
               strokeWidth={8}
             >
-              <Text className="text-[15px] font-semibold text-foreground">
+              <Text
+                maxFontSizeMultiplier={fontScaleCap.inShape}
+                className="text-[15px] font-semibold text-foreground"
+              >
                 {Math.round(overallBudget.ratio * 100)}%
               </Text>
-              <Text className="text-[11px] text-muted">of budget</Text>
+              <Text maxFontSizeMultiplier={fontScaleCap.inShape} className="text-[11px] text-muted">
+                of budget
+              </Text>
             </ProgressRing>
           </Pressable>
         ) : null}

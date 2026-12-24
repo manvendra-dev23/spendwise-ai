@@ -5,7 +5,8 @@ import { dateFromKey } from '../../../lib/dates';
 import { formatCompactMoney, minorDigits } from '../../../lib/money';
 import { useTheme } from '../../../ui';
 import type { MonthTotal } from '../repository';
-import { chartFont } from './chartFont';
+import { describeMonthChart } from '../chartDescriptions';
+import { useChartFont } from './chartFont';
 
 const monthShort = (monthKey: string) =>
   dateFromKey(`${monthKey}-01`).toLocaleDateString('en-IN', { month: 'short' });
@@ -13,6 +14,7 @@ const monthShort = (monthKey: string) =>
 /** Spending per month, last few months, as a line. */
 export function MonthTrendChart({ months, currency }: { months: MonthTotal[]; currency: string }) {
   const { palette } = useTheme();
+  const chartFont = useChartFont();
   const divisor = 10 ** minorDigits(currency);
   const data = useMemo(
     () => months.map((m, index) => ({ index, spent: m.spentMinor / divisor })),
@@ -20,7 +22,12 @@ export function MonthTrendChart({ months, currency }: { months: MonthTotal[]; cu
   );
 
   return (
-    <View style={styles.box}>
+    <View
+      style={styles.box}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={describeMonthChart(months, currency)}
+    >
       <CartesianChart
         data={data}
         xKey="index"

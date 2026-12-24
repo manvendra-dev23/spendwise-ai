@@ -36,20 +36,32 @@ export async function enableAppLock(): Promise<boolean> {
     accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_ANY_OR_DEVICE_PASSCODE,
     accessible: Keychain.ACCESSIBLE.WHEN_PASSCODE_SET_THIS_DEVICE_ONLY,
   });
-  return unlock();
+  return (await unlock()) === 'unlocked';
 }
 
-/** Shows the system prompt. True only if the OS released the secret. */
-export async function unlock(): Promise<boolean> {
+/**
+ * - `unlocked`: the OS checked the user and released the secret.
+ * - `cancelled`: they cancelled or failed; stay locked and offer "Unlock".
+ * - `unavailable`: the lock can't work any more. The device has no screen lock
+ *   now, or the item is gone (the OS deletes `WHEN_PASSCODE_SET_THIS_DEVICE_ONLY`
+ *   items when the passcode is removed; settings restored onto a new phone come
+ *   without it). Staying locked would lock the user out of their own data for
+ *   good, and anyone able to remove the passcode already knew it.
+ */
+export type UnlockResult = 'unlocked' | 'cancelled' | 'unavailable';
+
+/** Shows the system prompt. */
+export async function unlock(): Promise<UnlockResult> {
+  if (!(await canUseAppLock())) return 'unavailable';
   try {
     const entry = await Keychain.getGenericPassword({
       service: SERVICE,
       accessControl: Keychain.ACCESS_CONTROL.BIOMETRY_ANY_OR_DEVICE_PASSCODE,
       authenticationPrompt: PROMPT,
     });
-    return entry !== false;
+    return entry === false ? 'unavailable' : 'unlocked';
   } catch {
-    return false; // cancelled, failed, or locked out
+    return 'cancelled'; // cancelled, failed, or temporarily locked out
   }
 }
 

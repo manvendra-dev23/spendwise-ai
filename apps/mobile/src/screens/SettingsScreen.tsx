@@ -50,7 +50,7 @@ function Segmented<T extends string>({
           <Pressable
             key={option.value}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
             className={`flex-1 items-center rounded-lg py-2 ${selected ? 'bg-surface' : ''}`}
           >
