@@ -21,10 +21,8 @@ const MAX_WAKE_MS = 30 * 60 * 1000;
 
 function describe({ improved, needsReview }: RunResult): string | null {
   const parts: string[] = [];
-  if (improved > 0)
-    parts.push(`✨ AI improved ${improved} ${improved === 1 ? 'expense' : 'expenses'}`);
-  if (needsReview > 0)
-    parts.push(`${needsReview} ${needsReview === 1 ? 'needs' : 'need'} a quick check`);
+  if (improved > 0) parts.push(`AI refined ${improved} ${improved === 1 ? 'expense' : 'expenses'}`);
+  if (needsReview > 0) parts.push(`${needsReview} to review`);
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 

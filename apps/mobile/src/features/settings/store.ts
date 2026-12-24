@@ -14,7 +14,12 @@ const mmkvStorage: StateStorage = {
   },
 };
 
+/** 'system' follows the phone's setting; the app defaults to light. */
+export type ThemePreference = 'light' | 'dark' | 'system';
+
 interface SettingsState {
+  theme: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
   currency: string;
   /** Pre-selects the payment method the user picked last time. */
   lastPaymentMethod: PaymentMethod | null;
@@ -30,6 +35,8 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     set => ({
+      theme: 'light',
+      setTheme: theme => set({ theme }),
       currency: 'INR',
       lastPaymentMethod: null,
       setLastPaymentMethod: method => set({ lastPaymentMethod: method }),

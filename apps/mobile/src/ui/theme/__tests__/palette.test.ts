@@ -15,7 +15,7 @@ describe('palette', () => {
 
   it('produces one CSS variable per token', () => {
     const cssVars = toCssVariables(palettes.dark);
-    expect(cssVars['--color-background']).toBe('11 11 18');
+    expect(cssVars['--color-background']).toBe('18 20 18'); // #121412
     expect(Object.keys(cssVars)).toHaveLength(colorTokenNames.length);
   });
 });

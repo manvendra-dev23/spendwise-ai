@@ -1,15 +1,28 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { Mic } from 'lucide-react-native';
 import { useBudgetStatuses } from '../features/budgets/hooks';
 import { levelColor } from '../features/budgets/levelColor';
+import { CategoryIcon } from '../features/expenses/components/CategoryIcon';
 import { ExpenseRow } from '../features/expenses/components/ExpenseRow';
+import { useCategoryColor } from '../features/expenses/useCategoryColor';
 import { useCategories, useMonthSummary, useRecentExpenses } from '../features/expenses/hooks';
 import { pendingCapture, type PendingCapture } from '../features/voice/pendingCapture';
 import { greetingFor } from '../lib/greeting';
-import { toMonthKey } from '../lib/dates';
+import { formatMonthLabel, toMonthKey } from '../lib/dates';
 import { formatMoney } from '../lib/money';
-import { Button, Card, OfflineBanner, ProgressRing, Screen, SectionLabel, useTheme } from '../ui';
+import {
+  Amount,
+  Button,
+  Card,
+  OfflineBanner,
+  ProgressRing,
+  Screen,
+  SectionLabel,
+  tabularNums,
+  useTheme,
+} from '../ui';
 
 const TOP_CATEGORY_COUNT = 4;
 
@@ -20,6 +33,7 @@ export function HomeScreen() {
   const { data: recent = [] } = useRecentExpenses(5);
   const { byId } = useCategories();
   const { palette } = useTheme();
+  const categoryColor = useCategoryColor();
   const overallBudget = useBudgetStatuses(monthKey)?.find(s => s.budget.categoryId === null);
 
   const spent = summary?.spentMinor ?? 0;
@@ -36,9 +50,9 @@ export function HomeScreen() {
       <OfflineBanner />
 
       {pending ? (
-        <Card className="gap-3 border-primary/40">
-          <Text className="text-base font-semibold text-foreground">Unsaved voice entry</Text>
-          <Text className="text-base italic text-muted">“{pending.transcript}”</Text>
+        <Card className="gap-3">
+          <Text className="text-[15px] font-semibold text-foreground">Unsaved voice entry</Text>
+          <Text className="text-[15px] text-muted">“{pending.transcript}”</Text>
           <View className="flex-row gap-3">
             <Button
               label="Finish it"
@@ -60,25 +74,30 @@ export function HomeScreen() {
         </Card>
       ) : null}
 
-      <Card className="flex-row items-center">
-        <View className="flex-1">
-          <SectionLabel>Spent this month</SectionLabel>
-          <Text
-            className="text-4xl font-bold text-foreground"
-            style={{ fontVariant: ['tabular-nums'] }}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            {formatMoney(spent)}
+      <Card className="flex-row items-center p-5">
+        <View className="flex-1 pr-3">
+          <Text className="text-[13px] font-medium text-muted">
+            Spent in {formatMonthLabel(monthKey).split(' ')[0]}
           </Text>
-          <Text className="mt-1 text-base text-muted">
+          <View className="mt-1">
+            <Amount
+              amountMinor={spent}
+              className="text-[34px] font-bold tracking-tight text-foreground"
+              symbolClassName="text-[22px] font-semibold text-muted"
+            />
+          </View>
+          <Text className="mt-1 text-[13px] text-muted">
             {transactionCount} {transactionCount === 1 ? 'transaction' : 'transactions'}
             {summary && summary.incomeMinor > 0
               ? ` · ${formatMoney(summary.incomeMinor)} received`
               : ''}
           </Text>
           {overallBudget ? (
-            <Text className="mt-1 text-sm text-muted">
+            <Text
+              className={`mt-3 text-[13px] font-medium ${
+                overallBudget.level === 'over' ? 'text-danger' : 'text-foreground'
+              }`}
+            >
               {overallBudget.remainingMinor >= 0
                 ? `${formatMoney(overallBudget.remainingMinor)} left of ${formatMoney(
                     overallBudget.budget.limitMinor,
@@ -90,8 +109,9 @@ export function HomeScreen() {
               accessibilityRole="button"
               hitSlop={8}
               onPress={() => navigation.navigate('Budgets')}
+              className="mt-3 self-start"
             >
-              <Text className="mt-2 text-sm font-semibold text-primary">Set a monthly budget</Text>
+              <Text className="text-[13px] font-medium text-primary">Set a monthly budget</Text>
             </Pressable>
           )}
         </View>
@@ -105,81 +125,99 @@ export function HomeScreen() {
               progress={overallBudget.ratio}
               color={levelColor(overallBudget.level, palette)}
               trackColor={palette['surface-muted']}
-              size={88}
+              size={84}
+              strokeWidth={8}
             >
-              <Text className="text-base font-bold text-foreground">
+              <Text className="text-[15px] font-semibold text-foreground">
                 {Math.round(overallBudget.ratio * 100)}%
               </Text>
+              <Text className="text-[11px] text-muted">of budget</Text>
             </ProgressRing>
           </Pressable>
         ) : null}
       </Card>
 
       {topCategories.length > 0 ? (
-        <Card className="gap-4">
-          <SectionLabel>Top categories</SectionLabel>
-          {topCategories.map(total => {
-            const category = byId.get(total.categoryId);
-            const share = spent > 0 ? total.totalMinor / spent : 0;
-            return (
-              <View key={total.categoryId} className="gap-2">
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-base text-foreground">
-                    {category?.emoji} {category?.name ?? total.categoryId}
-                  </Text>
-                  <Text
-                    className="text-base font-semibold text-foreground"
-                    style={{ fontVariant: ['tabular-nums'] }}
-                  >
-                    {formatMoney(total.totalMinor)}
-                  </Text>
+        <Card>
+          <SectionLabel
+            action={{
+              label: 'Insights',
+              onPress: () => navigation.navigate('Tabs', { screen: 'Insights' }),
+            }}
+          >
+            Top categories
+          </SectionLabel>
+          <View className="gap-3.5">
+            {topCategories.map(total => {
+              const category = byId.get(total.categoryId);
+              const share = spent > 0 ? total.totalMinor / spent : 0;
+              return (
+                <View key={total.categoryId} className="flex-row items-center gap-3">
+                  <CategoryIcon category={category} size={32} />
+                  <View className="flex-1 gap-1.5">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[15px] text-foreground">
+                        {category?.name ?? total.categoryId}
+                      </Text>
+                      <Text
+                        className="text-[15px] font-semibold text-foreground"
+                        style={tabularNums}
+                      >
+                        {formatMoney(total.totalMinor)}
+                      </Text>
+                    </View>
+                    <View className="h-1 overflow-hidden rounded-full bg-surface-muted">
+                      <View
+                        className="h-1 rounded-full"
+                        style={{
+                          width: `${Math.max(share * 100, 2)}%`,
+                          backgroundColor: categoryColor(total.categoryId),
+                        }}
+                      />
+                    </View>
+                  </View>
                 </View>
-                <View className="h-2 overflow-hidden rounded-full bg-surface-muted">
-                  <View
-                    className="h-2 rounded-full"
-                    style={{
-                      width: `${Math.max(share * 100, 2)}%`,
-                      backgroundColor: category?.color,
-                    }}
-                  />
-                </View>
-              </View>
-            );
-          })}
+              );
+            })}
+          </View>
         </Card>
       ) : null}
 
       {recent.length > 0 ? (
-        <Card className="py-3">
-          <View className="flex-row items-center justify-between">
-            <SectionLabel>Recent</SectionLabel>
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={12}
-              onPress={() => navigation.navigate('Tabs', { screen: 'Transactions' })}
-            >
-              <Text className="mb-2 text-sm font-semibold text-primary">See all</Text>
-            </Pressable>
-          </View>
-          {recent.map(expense => (
-            <ExpenseRow
-              key={expense.id}
-              expense={expense}
-              category={byId.get(expense.categoryId)}
-              onPress={() => openExpense(expense.id)}
-            />
+        <Card className="pb-2">
+          <SectionLabel
+            action={{
+              label: 'See all',
+              onPress: () => navigation.navigate('Tabs', { screen: 'Transactions' }),
+            }}
+          >
+            Recent
+          </SectionLabel>
+          {recent.map((expense, index) => (
+            <View key={expense.id} className={index > 0 ? 'border-t border-border' : ''}>
+              <ExpenseRow
+                expense={expense}
+                category={byId.get(expense.categoryId)}
+                onPress={() => openExpense(expense.id)}
+                onCard
+              />
+            </View>
           ))}
         </Card>
       ) : (
-        <Card className="gap-3">
-          <Text className="text-lg font-semibold text-foreground">Just say it 🎙️</Text>
-          <Text className="text-base leading-6 text-muted">
+        <Card className="items-center gap-3 px-6 py-8">
+          <View className="h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+            <Mic size={22} color={palette.primary} />
+          </View>
+          <Text className="text-lg font-semibold text-foreground">Log your first expense</Text>
+          <Text className="text-center text-[15px] leading-6 text-muted">
             Tap the mic and say something like{' '}
-            <Text className="italic text-foreground">“Spent 450 on lunch at Swiggy”</Text>.
+            <Text className="text-foreground">“Spent 450 on lunch at Swiggy”</Text>.
           </Text>
           <Button
-            label="Add manually instead"
+            label="Type it instead"
             variant="secondary"
+            className="mt-1 self-stretch"
             onPress={() => navigation.navigate('AddManual')}
           />
         </Card>

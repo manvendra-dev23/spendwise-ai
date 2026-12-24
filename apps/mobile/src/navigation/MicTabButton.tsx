@@ -16,21 +16,23 @@ export function MicTabButton() {
         accessibilityLabel="Add expense by voice"
         accessibilityHint="Opens voice capture"
         onPress={() => navigation.navigate('AddVoice')}
-        className="h-16 w-16 items-center justify-center rounded-full bg-primary active:opacity-80"
-        style={[styles.shadow, { shadowColor: palette.primary }]}
+        className="h-14 w-14 items-center justify-center rounded-full bg-primary active:opacity-80"
+        style={styles.shadow}
       >
-        <Mic color={palette['primary-foreground']} size={28} strokeWidth={2.25} />
+        <Mic color={palette['primary-foreground']} size={24} strokeWidth={2.25} />
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { flex: 1, alignItems: 'center', marginTop: -20 },
+  wrapper: { flex: 1, alignItems: 'center', marginTop: -14 },
+  // A plain, soft drop shadow (no coloured glow).
   shadow: {
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 12,
-    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    elevation: 4,
   },
 });

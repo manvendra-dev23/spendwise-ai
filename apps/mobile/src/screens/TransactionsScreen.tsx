@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Trash2 } from 'lucide-react-native';
+import { ReceiptText, Trash2 } from 'lucide-react-native';
 import { ExpenseRow } from '../features/expenses/components/ExpenseRow';
 import { MonthSwitcher } from '../features/expenses/components/MonthSwitcher';
 import { groupByDay, type TransactionListItem } from '../features/expenses/grouping';
@@ -14,7 +14,7 @@ import type { Expense } from '../features/expenses/types';
 import type { CategoryRow } from '../db/schema';
 import { formatDayLabel, toMonthKey } from '../lib/dates';
 import { formatMoney } from '../lib/money';
-import { Button, EmptyState, useTheme } from '../ui';
+import { Button, EmptyState, tabularNums, useTheme } from '../ui';
 
 function DeleteAction() {
   const { palette } = useTheme();
@@ -73,10 +73,10 @@ export function TransactionsScreen() {
       if (item.kind === 'header') {
         return (
           <View className="flex-row items-center justify-between bg-background px-5 pb-1 pt-5">
-            <Text className="text-sm font-semibold uppercase tracking-wider text-muted">
+            <Text className="text-[13px] font-semibold text-muted">
               {formatDayLabel(item.dateKey, now)}
             </Text>
-            <Text className="text-sm text-muted" style={{ fontVariant: ['tabular-nums'] }}>
+            <Text className="text-[13px] text-muted" style={tabularNums}>
               {item.spentMinor > 0 ? formatMoney(item.spentMinor) : ''}
               {item.incomeMinor > 0 ? `  +${formatMoney(item.incomeMinor)}` : ''}
             </Text>
@@ -98,7 +98,7 @@ export function TransactionsScreen() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top + 16 }}>
       <View className="gap-4 px-5 pb-2">
-        <Text className="text-3xl font-bold text-foreground">Transactions</Text>
+        <Text className="text-[28px] font-bold tracking-tight text-foreground">Transactions</Text>
         <MonthSwitcher monthKey={monthKey} onChange={setMonthKey} />
         {summary && expenses.length > 0 ? (
           <Text className="text-center text-sm text-muted">
@@ -111,7 +111,7 @@ export function TransactionsScreen() {
       {!isLoading && items.length === 0 ? (
         <View className="px-5 pt-6">
           <EmptyState
-            emoji="🧾"
+            icon={ReceiptText}
             title="Nothing this month"
             body="Expenses you log by voice or by hand show up here, grouped by day."
           >

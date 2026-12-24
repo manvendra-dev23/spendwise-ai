@@ -1,10 +1,22 @@
 import React from 'react';
-import { Text } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-export function SectionLabel({ children }: { children: React.ReactNode }) {
+interface SectionLabelProps {
+  children: React.ReactNode;
+  /** Optional link on the right, e.g. "See all". */
+  action?: { label: string; onPress: () => void };
+}
+
+/** Sentence-case section heading (no shouting uppercase labels). */
+export function SectionLabel({ children, action }: SectionLabelProps) {
   return (
-    <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-      {children}
-    </Text>
+    <View className="mb-3 flex-row items-center justify-between">
+      <Text className="text-[15px] font-semibold text-foreground">{children}</Text>
+      {action ? (
+        <Pressable accessibilityRole="button" hitSlop={12} onPress={action.onPress}>
+          <Text className="text-sm font-medium text-primary">{action.label}</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }

@@ -1,9 +1,10 @@
 import React from 'react';
 import { Linking, Pressable, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, Target } from 'lucide-react-native';
+import { CategoryIcon } from '../features/expenses/components/CategoryIcon';
 import { useCategories } from '../features/expenses/hooks';
-import { useSettingsStore } from '../features/settings/store';
+import { useSettingsStore, type ThemePreference } from '../features/settings/store';
 import {
   cancelDailyReminder,
   requestNotificationPermission,
@@ -18,10 +19,82 @@ const REMINDER_TIMES = [
   { hour: 22, minute: 0, label: '10 PM' },
 ];
 
+const THEMES: { value: ThemePreference; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'system', label: 'System' },
+];
+
+/** iOS-style segmented control. */
+function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View className="flex-row rounded-xl bg-surface-muted p-1" accessibilityRole="radiogroup">
+      {options.map(option => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(option.value)}
+            className={`flex-1 items-center rounded-lg py-2 ${selected ? 'bg-surface' : ''}`}
+          >
+            <Text
+              className={`text-sm ${selected ? 'font-semibold text-foreground' : 'text-muted'}`}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function SettingRow({
+  title,
+  subtitle,
+  value,
+  onChange,
+}: {
+  title: string;
+  subtitle: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const { palette } = useTheme();
+  return (
+    <View className="flex-row items-center justify-between py-1">
+      <View className="flex-1 pr-4">
+        <Text className="text-[15px] text-foreground">{title}</Text>
+        <Text className="mt-0.5 text-[13px] text-muted">{subtitle}</Text>
+      </View>
+      <Switch
+        accessibilityLabel={title}
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: palette.primary, false: palette.border }}
+        thumbColor="#FFFFFF"
+        ios_backgroundColor={palette.border}
+      />
+    </View>
+  );
+}
+
 export function SettingsScreen() {
   const navigation = useNavigation();
   const { palette } = useTheme();
   const { categories } = useCategories();
+  const theme = useSettingsStore(state => state.theme);
+  const setTheme = useSettingsStore(state => state.setTheme);
   const reminder = useSettingsStore(state => state.reminder);
   const setReminder = useSettingsStore(state => state.setReminder);
   const budgetAlerts = useSettingsStore(state => state.budgetAlerts);
@@ -55,29 +128,31 @@ export function SettingsScreen() {
 
   return (
     <Screen title="Settings">
+      <Card>
+        <SectionLabel>Appearance</SectionLabel>
+        <Segmented options={THEMES} value={theme} onChange={setTheme} />
+      </Card>
+
       <Pressable
         accessibilityRole="button"
         onPress={() => navigation.navigate('Budgets')}
-        className="flex-row items-center justify-between rounded-3xl border border-border bg-surface p-5 active:opacity-70"
+        className="flex-row items-center gap-3 rounded-card border border-border bg-surface p-4 active:opacity-70"
       >
-        <Text className="text-base font-semibold text-foreground">💰 Budgets</Text>
+        <View className="h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+          <Target size={18} color={palette.primary} />
+        </View>
+        <Text className="flex-1 text-[15px] font-medium text-foreground">Budgets</Text>
         <ChevronRight size={20} color={palette.muted} />
       </Pressable>
 
-      <Card className="gap-4">
+      <Card className="gap-3">
         <SectionLabel>Notifications</SectionLabel>
-        <View className="flex-row items-center justify-between">
-          <View className="flex-1 pr-4">
-            <Text className="text-base text-foreground">Daily reminder</Text>
-            <Text className="text-sm text-muted">A nudge to log what you spent</Text>
-          </View>
-          <Switch
-            accessibilityLabel="Daily reminder"
-            value={reminder.enabled}
-            onValueChange={enabled => applyReminder({ ...reminder, enabled })}
-            trackColor={{ true: palette.primary, false: palette['surface-muted'] }}
-          />
-        </View>
+        <SettingRow
+          title="Daily reminder"
+          subtitle="A nudge to log what you spent"
+          value={reminder.enabled}
+          onChange={enabled => applyReminder({ ...reminder, enabled })}
+        />
         {reminder.enabled ? (
           <View className="flex-row flex-wrap gap-2">
             {REMINDER_TIMES.map(time => (
@@ -93,21 +168,16 @@ export function SettingsScreen() {
             ))}
           </View>
         ) : null}
-        <View className="flex-row items-center justify-between">
-          <View className="flex-1 pr-4">
-            <Text className="text-base text-foreground">Budget alerts</Text>
-            <Text className="text-sm text-muted">At 80% and when a budget is used up</Text>
-          </View>
-          <Switch
-            accessibilityLabel="Budget alerts"
-            value={budgetAlerts}
-            onValueChange={async enabled => {
-              if (enabled && !(await ensurePermission())) return;
-              setBudgetAlerts(enabled);
-            }}
-            trackColor={{ true: palette.primary, false: palette['surface-muted'] }}
-          />
-        </View>
+        <View className="h-px bg-border" />
+        <SettingRow
+          title="Budget alerts"
+          subtitle="At 80% and when a budget is used up"
+          value={budgetAlerts}
+          onChange={async enabled => {
+            if (enabled && !(await ensurePermission())) return;
+            setBudgetAlerts(enabled);
+          }}
+        />
       </Card>
 
       <Card>
@@ -115,10 +185,8 @@ export function SettingsScreen() {
         <View className="gap-3">
           {categories.map(category => (
             <View key={category.id} className="flex-row items-center gap-3">
-              <View className="h-3 w-3 rounded-full" style={{ backgroundColor: category.color }} />
-              <Text className="text-base text-foreground">
-                {category.emoji} {category.name}
-              </Text>
+              <CategoryIcon category={category} size={30} />
+              <Text className="text-[15px] text-foreground">{category.name}</Text>
             </View>
           ))}
         </View>

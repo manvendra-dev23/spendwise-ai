@@ -4,7 +4,7 @@ import { AlertTriangle, X } from 'lucide-react-native';
 import type { CategoryRow } from '../../../db/schema';
 import { addDaysToKey, formatDayLabel, toLocalDateKey } from '../../../lib/dates';
 import { currencySymbol, minorDigits, parseAmountInput } from '../../../lib/money';
-import { Card, Chip, useTheme } from '../../../ui';
+import { Card, Chip, tabularNums, useTheme } from '../../../ui';
 import { minorToRawInput } from '../../expenses/amountInput';
 import { MERCHANT_MAX_LENGTH, NOTE_MAX_LENGTH, type PaymentMethod } from '../../expenses/types';
 import { LOW_CONFIDENCE, type VoiceDraft } from '../drafts';
@@ -72,7 +72,7 @@ export function DraftCard({ draft, categories, forceReview, onChange, onRemove }
           keyboardType="decimal-pad"
           selectTextOnFocus
           className={`flex-1 text-3xl font-bold ${isIncome ? 'text-success' : 'text-foreground'}`}
-          style={{ fontVariant: ['tabular-nums'] }}
+          style={tabularNums}
         />
         <Pressable
           accessibilityRole="button"
@@ -100,7 +100,7 @@ export function DraftCard({ draft, categories, forceReview, onChange, onRemove }
         {orderedCategories.map(category => (
           <Chip
             key={category.id}
-            label={`${category.emoji} ${category.name}`}
+            label={category.name}
             selected={draft.categoryId === category.id}
             onPress={() => onChange({ categoryId: category.id })}
           />

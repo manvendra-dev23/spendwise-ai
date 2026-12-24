@@ -2,7 +2,9 @@ import React, { memo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { CategoryRow } from '../../../db/schema';
 import { formatMoney } from '../../../lib/money';
+import { tabularNums } from '../../../ui/typography';
 import type { Expense } from '../types';
+import { CategoryIcon } from './CategoryIcon';
 
 const PAYMENT_LABELS: Record<string, string> = {
   upi: 'UPI',
@@ -15,9 +17,29 @@ interface ExpenseRowProps {
   expense: Expense;
   category: CategoryRow | undefined;
   onPress?: (expense: Expense) => void;
+  /** Inside a card (white surface) vs. directly on the screen background. */
+  onCard?: boolean;
 }
 
-function ExpenseRowView({ expense, category, onPress }: ExpenseRowProps) {
+function StatusTag({ status }: { status: Expense['parseStatus'] }) {
+  if (status === 'local') {
+    return (
+      <View className="rounded-md bg-surface-muted px-1.5 py-0.5">
+        <Text className="text-[11px] font-medium text-muted">AI pending</Text>
+      </View>
+    );
+  }
+  if (status === 'needs_review') {
+    return (
+      <View className="rounded-md bg-warning/15 px-1.5 py-0.5">
+        <Text className="text-[11px] font-medium text-warning">Review</Text>
+      </View>
+    );
+  }
+  return null;
+}
+
+function ExpenseRowView({ expense, category, onPress, onCard = false }: ExpenseRowProps) {
   const isIncome = expense.type === 'income';
   const title = expense.merchant ?? category?.name ?? 'Expense';
   const subtitle = [
@@ -33,37 +55,30 @@ function ExpenseRowView({ expense, category, onPress }: ExpenseRowProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${isIncome ? 'received' : 'spent'} ${amount}${
-        expense.parseStatus === 'needs_review' ? ', needs checking' : ''
+        expense.parseStatus === 'needs_review' ? ', needs review' : ''
       }`}
       onPress={() => onPress?.(expense)}
-      className="flex-row items-center gap-3 bg-background py-3 active:opacity-70"
+      className={`flex-row items-center gap-3 py-2.5 active:opacity-60 ${
+        onCard ? 'bg-surface' : 'bg-background'
+      }`}
     >
-      <View
-        className="h-11 w-11 items-center justify-center rounded-full"
-        style={{ backgroundColor: `${category?.color ?? '#94A3B8'}26` }}
-      >
-        <Text className="text-xl">{category?.emoji ?? '📦'}</Text>
-      </View>
+      <CategoryIcon category={category} />
       <View className="flex-1">
         <View className="flex-row items-center gap-2">
-          <Text numberOfLines={1} className="shrink text-base font-semibold text-foreground">
+          <Text numberOfLines={1} className="shrink text-[15px] font-medium text-foreground">
             {title}
           </Text>
-          {expense.parseStatus === 'local' ? (
-            <Text className="text-xs font-semibold text-primary">✨ AI pending</Text>
-          ) : expense.parseStatus === 'needs_review' ? (
-            <Text className="text-xs font-semibold text-warning">Check</Text>
-          ) : null}
+          <StatusTag status={expense.parseStatus} />
         </View>
         {subtitle ? (
-          <Text numberOfLines={1} className="mt-0.5 text-sm text-muted">
+          <Text numberOfLines={1} className="mt-0.5 text-[13px] text-muted">
             {subtitle}
           </Text>
         ) : null}
       </View>
       <Text
-        className={`text-base font-semibold ${isIncome ? 'text-success' : 'text-foreground'}`}
-        style={{ fontVariant: ['tabular-nums'] }}
+        className={`text-[15px] font-semibold ${isIncome ? 'text-success' : 'text-foreground'}`}
+        style={tabularNums}
       >
         {isIncome ? `+${amount}` : amount}
       </Text>

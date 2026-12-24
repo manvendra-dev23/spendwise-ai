@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { ChartPie, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { BudgetsHeaderButton } from '../features/budgets/components/BudgetsHeaderButton';
 import { useCategories, useMonthSummary } from '../features/expenses/hooks';
+import { useCategoryColor } from '../features/expenses/useCategoryColor';
 import { CategoryDonut } from '../features/insights/components/CategoryDonut';
 import { DailyBarChart } from '../features/insights/components/DailyBarChart';
 import { MonthTrendChart } from '../features/insights/components/MonthTrendChart';
@@ -13,7 +14,6 @@ import { formatMoney, minorDigits } from '../lib/money';
 import { Card, EmptyState, Screen, SectionLabel, useTheme } from '../ui';
 
 export function InsightsScreen() {
-  const navigation = useNavigation();
   const { palette } = useTheme();
   const currency = useSettingsStore(state => state.currency);
   const currentMonth = toMonthKey(new Date());
@@ -23,6 +23,7 @@ export function InsightsScreen() {
   const { data: days = [] } = useDailySpending(monthKey);
   const { data: months = [] } = useMonthlyTotals(monthKey, 6);
   const { byId } = useCategories();
+  const categoryColor = useCategoryColor();
 
   const spent = summary?.spentMinor ?? 0;
   const slices = (summary?.byCategory ?? []).map(group => {
@@ -30,7 +31,7 @@ export function InsightsScreen() {
     return {
       label: category?.name ?? group.categoryId,
       value: group.totalMinor,
-      color: category?.color ?? palette.muted,
+      color: categoryColor(group.categoryId),
     };
   });
   const daysSoFar = monthKey === currentMonth ? new Date().getDate() : days.length;
@@ -45,25 +46,27 @@ export function InsightsScreen() {
   const change = previous > 0 ? Math.round(((spent - previous) / previous) * 100) : null;
 
   return (
-    <Screen title="Insights">
+    <Screen title="Insights" headerRight={<BudgetsHeaderButton />}>
       <View className="flex-row items-center justify-between">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Previous month"
           hitSlop={12}
           onPress={() => setMonthKey(addMonths(monthKey, -1))}
-          className="rounded-full bg-surface p-2 active:opacity-70"
+          className="h-9 w-9 items-center justify-center rounded-full border border-border bg-surface active:opacity-70"
         >
           <ChevronLeft size={20} color={palette.foreground} />
         </Pressable>
-        <Text className="text-lg font-semibold text-foreground">{formatMonthLabel(monthKey)}</Text>
+        <Text className="text-[17px] font-semibold text-foreground">
+          {formatMonthLabel(monthKey)}
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Next month"
           hitSlop={12}
           disabled={monthKey >= currentMonth}
           onPress={() => setMonthKey(addMonths(monthKey, 1))}
-          className={`rounded-full bg-surface p-2 active:opacity-70 ${
+          className={`h-9 w-9 items-center justify-center rounded-full border border-border bg-surface active:opacity-70 ${
             monthKey >= currentMonth ? 'opacity-30' : ''
           }`}
         >
@@ -73,7 +76,7 @@ export function InsightsScreen() {
 
       {spent === 0 ? (
         <EmptyState
-          emoji="📊"
+          icon={ChartPie}
           title="Nothing spent this month yet"
           body="Charts of where your money goes by category, day and month appear as you add expenses."
         />
@@ -89,12 +92,15 @@ export function InsightsScreen() {
             <View className="mt-3 gap-2">
               {slices.map(slice => (
                 <View key={slice.label} className="flex-row items-center gap-3">
-                  <View className="h-3 w-3 rounded-full" style={{ backgroundColor: slice.color }} />
-                  <Text className="flex-1 text-base text-foreground">{slice.label}</Text>
+                  <View
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: slice.color }}
+                  />
+                  <Text className="flex-1 text-[15px] text-foreground">{slice.label}</Text>
                   <Text className="text-sm text-muted">
                     {Math.round((slice.value / spent) * 100)}%
                   </Text>
-                  <Text className="w-24 text-right text-base font-semibold text-foreground">
+                  <Text className="w-24 text-right text-[15px] font-semibold text-foreground">
                     {formatMoney(slice.value, { currency })}
                   </Text>
                 </View>
@@ -138,14 +144,6 @@ export function InsightsScreen() {
           ) : null}
         </Card>
       ) : null}
-
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => navigation.navigate('Budgets')}
-        className="items-center rounded-2xl border border-border bg-surface py-4 active:opacity-70"
-      >
-        <Text className="text-base font-semibold text-primary">Budgets →</Text>
-      </Pressable>
     </Screen>
   );
 }

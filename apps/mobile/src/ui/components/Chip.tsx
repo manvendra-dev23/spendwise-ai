@@ -15,8 +15,8 @@ export function Chip({ label, selected = false, onPress, accessibilityLabel }: C
       accessibilityState={{ selected }}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      className={`rounded-full border px-4 py-2 active:opacity-70 ${
-        selected ? 'border-primary bg-primary/15' : 'border-border bg-surface'
+      className={`rounded-full border px-3.5 py-1.5 active:opacity-70 ${
+        selected ? 'border-primary bg-primary/10' : 'border-border bg-surface'
       }`}
     >
       <Text className={`text-sm font-medium ${selected ? 'text-primary' : 'text-foreground'}`}>

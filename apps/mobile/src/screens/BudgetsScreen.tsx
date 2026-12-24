@@ -4,6 +4,7 @@ import { useBudgetStatuses, useRemoveBudget, useSetBudget } from '../features/bu
 import { BudgetEditor } from '../features/budgets/components/BudgetEditor';
 import { levelColor } from '../features/budgets/levelColor';
 import type { BudgetStatus } from '../features/budgets/status';
+import { CategoryIcon } from '../features/expenses/components/CategoryIcon';
 import { useCategories } from '../features/expenses/hooks';
 import { useSettingsStore } from '../features/settings/store';
 import { toMonthKey } from '../lib/dates';
@@ -77,14 +78,14 @@ export function BudgetsScreen() {
           </Pressable>
         ) : (
           <>
-            <Text className="text-center text-base text-muted">
+            <Text className="text-center text-[15px] leading-6 text-muted">
               Set one monthly limit for everything, and optionally per category. You’ll get a
               heads-up at 80% and when it’s used up.
             </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => setEditing(null)}
-              className="rounded-full bg-primary px-5 py-3 active:opacity-80"
+              className="rounded-xl bg-primary px-5 py-3 active:opacity-80"
             >
               <Text className="font-semibold text-primary-foreground">Set monthly budget</Text>
             </Pressable>
@@ -105,18 +106,17 @@ export function BudgetsScreen() {
                 onPress={() => setEditing(status.budget.categoryId)}
                 className="gap-2 active:opacity-70"
               >
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-base text-foreground">
-                    {category?.emoji} {category?.name}
-                  </Text>
+                <View className="flex-row items-center gap-3">
+                  <CategoryIcon category={category} size={32} />
+                  <Text className="flex-1 text-[15px] text-foreground">{category?.name}</Text>
                   <Text className="text-sm text-muted">
                     {formatMoney(status.spentMinor, { currency })} /{' '}
                     {formatMoney(status.budget.limitMinor, { currency })}
                   </Text>
                 </View>
-                <View className="h-2 overflow-hidden rounded-full bg-surface-muted">
+                <View className="ml-11 h-1.5 overflow-hidden rounded-full bg-surface-muted">
                   <View
-                    className="h-2 rounded-full"
+                    className="h-1.5 rounded-full"
                     style={{
                       width: `${Math.min(Math.max(status.ratio * 100, 2), 100)}%`,
                       backgroundColor: levelColor(status.level, palette),
@@ -139,11 +139,10 @@ export function BudgetsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Add ${category.name} budget`}
                 onPress={() => setEditing(category.id)}
-                className="rounded-full border border-border bg-surface px-4 py-2 active:opacity-70"
+                className="flex-row items-center gap-2 rounded-full border border-border bg-surface py-1.5 pl-1.5 pr-3.5 active:opacity-70"
               >
-                <Text className="text-sm text-foreground">
-                  {category.emoji} {category.name}
-                </Text>
+                <CategoryIcon category={category} size={24} />
+                <Text className="text-sm text-foreground">{category.name}</Text>
               </Pressable>
             ))}
           </View>

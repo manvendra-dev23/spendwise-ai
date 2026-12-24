@@ -12,12 +12,12 @@ The goal is that it feels **fast, calm and a little magical**. The magic moment 
 5. **Motion with purpose.** Animations explain what changed (a new expense slides in, chart segments grow). Keep them 150–300ms.
 
 ## 2. Visual direction
-- **Dark-first**, with full light mode support (`useColorScheme`).
-- Palette idea: near-black background `#0B0B12`, surface `#16161F`, primary accent electric indigo `#6C5CE7` or mint `#2DD4BF`, success green, warning amber, danger rose.
+- **Light by default**, with Dark and "System" in Settings (stored in MMKV; `Appearance.setColorScheme` keeps native pieces such as the keyboard and switches in step).
+- Palette "Ledger" (`src/ui/theme/palette.ts`): warm paper background `#F6F5F1`, white surfaces, ink text `#1A1C1A`, one deep money-green accent `#1E6B4E` (`#4FB58A` on dark `#121412`). Amber only for warnings, red only for over-budget/destructive. Avoid the default "AI app" look: no indigo/purple accent, no glows or gradients, no emoji in the interface, sentence-case headings instead of uppercase labels.
 - 12–15 **category colours** chosen to be distinguishable in a donut chart (check contrast and colour-blind safety).
 - Type: **Inter** or **Plus Jakarta Sans**, bundled as asset files (`react-native.config.js` assets + `npx react-native-asset`); amounts with `fontVariant: ['tabular-nums']`.
 - Rounded cards (radius 16–20), soft elevation, generous spacing (4/8pt grid).
-- Icons: `lucide-react-native` or Phosphor; category emoji are fine and friendly (🍔 🚕 🛒 💡).
+- Icons: `lucide-react-native` line icons everywhere, including categories (`src/features/expenses/categoryVisuals.ts`: icon + a hue per theme, on a soft tint).
 - Inspiration (study, don't copy): Cleo, Copilot Money, Spendee, CRED's polish, Apple Wallet.
 
 **Tip:** sketch the 5 key screens in **Figma** (free) before coding. Use the community "iOS 18 / Material 3" kits. Optionally use AI design tools (v0, Figma AI, Galileo/Stitch) for first drafts, then refine them yourself.

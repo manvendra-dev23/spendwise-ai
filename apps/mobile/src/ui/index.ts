@@ -1,3 +1,4 @@
+export { Amount } from './components/Amount';
 export { Button } from './components/Button';
 export { Card } from './components/Card';
 export { Chip } from './components/Chip';
@@ -9,3 +10,4 @@ export { SectionLabel } from './components/SectionLabel';
 export { SnackbarHost } from './components/SnackbarHost';
 export { useSnackbar } from './snackbar';
 export { ThemeProvider, useTheme } from './theme/ThemeProvider';
+export { tabularNums } from './typography';

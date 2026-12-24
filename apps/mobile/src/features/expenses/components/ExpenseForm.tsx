@@ -3,7 +3,7 @@ import { Platform, Text, TextInput, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { dateFromKey, formatDayLabel, toLocalDateKey, withDay } from '../../../lib/dates';
 import { currencySymbol, minorDigits, parseAmountInput } from '../../../lib/money';
-import { Button, Chip, SectionLabel, useTheme } from '../../../ui';
+import { Button, Chip, SectionLabel, tabularNums, useTheme } from '../../../ui';
 import { useSettingsStore } from '../../settings/store';
 import {
   applyKeypadKey,
@@ -122,7 +122,7 @@ export function ExpenseForm({ initial, submitLabel, submitting, onSubmit }: Expe
           className={`mt-1 text-6xl font-bold ${
             amountRaw ? (isIncome ? 'text-success' : 'text-foreground') : 'text-muted'
           }`}
-          style={{ fontVariant: ['tabular-nums'] }}
+          style={tabularNums}
         >
           {currencySymbol(initial?.currency ?? currency)}
           {formatAmountDisplay(amountRaw)}

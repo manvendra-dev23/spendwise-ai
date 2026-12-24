@@ -56,8 +56,8 @@ export async function scheduleDailyReminder(hour: number, minute: number): Promi
   await notifee.createTriggerNotification(
     {
       id: REMINDER_ID,
-      title: 'Spent anything today? 🎙️',
-      body: 'Say it in one sentence and SpendWise does the rest.',
+      title: 'Anything to log today?',
+      body: 'Say it in one sentence. SpendWise does the rest.',
       android: { channelId: CHANNEL_REMINDERS, pressAction: { id: 'default' } },
     },
     {

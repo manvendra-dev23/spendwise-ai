@@ -9,7 +9,8 @@ React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · Ty
 - App ID: `com.spendwiseai.app` (both platforms). RN 0.89, React Navigation 7 classic API with typed param lists in `src/navigation/types.ts`.
 - pnpm `nodeLinker: hoisted`: all deps live in the ROOT `node_modules`; Android Gradle paths point there (`android/settings.gradle`, `android/app/build.gradle`).
 - From the repo root: `pnpm start | ios | android | pods | lint | typecheck | test`.
-- Styling: NativeWind classNames with colour tokens (`bg-background`, `text-muted`, `bg-primary`…) from `src/ui/theme/palette.ts`; use `useTheme().palette` where a JS colour is needed (icons, navigation).
+- Styling: NativeWind classNames with colour tokens (`bg-background`, `text-muted`, `bg-primary`…) from `src/ui/theme/palette.ts`; use `useTheme().palette` where a JS colour is needed (icons, navigation). Light theme by default (Settings → Appearance). Category icons/colours come from `src/features/expenses/categoryVisuals.ts` (`<CategoryIcon>`, `useCategoryColor()`), not the DB colour. No emoji in UI chrome.
+- Amounts: use `tabularNums` from `src/ui` (iOS only), never `fontVariant: ['tabular-nums']` directly: on Android, Roboto widens the comma ("₹3 , 435"). Hero amounts use `<Amount>`.
 - Tests: Jest in `apps/mobile`, Vitest in `packages/shared`. Repository tests use `createTestDatabase()` (sql.js, real SQLite, migrated + seeded).
 - DB: schema in `src/db/schema.ts` → `pnpm --filter @spendwise/mobile db:generate` → commit the new migration in `src/db/migrations/`. Drizzle talks to op-sqlite via `sqlite-proxy` (`src/db/createDatabase.ts`); don't switch to `drizzle-orm/op-sqlite` (incompatible with op-sqlite v19).
 - Month/day queries filter on `local_date` (YYYY-MM-DD, user's local day), not `occurred_at`.

@@ -5,8 +5,8 @@ type Variant = 'primary' | 'secondary' | 'danger';
 
 const containerClass: Record<Variant, string> = {
   primary: 'bg-primary',
-  secondary: 'bg-surface-muted border border-border',
-  danger: 'border border-danger/40 bg-danger/10',
+  secondary: 'bg-surface border border-border',
+  danger: 'bg-transparent',
 };
 
 const labelClass: Record<Variant, string> = {
@@ -25,9 +25,9 @@ export function Button({ label, variant = 'primary', className, ...props }: Butt
   return (
     <Pressable
       accessibilityRole="button"
-      className={`items-center rounded-2xl px-5 py-4 active:opacity-80 ${containerClass[variant]} ${
-        className ?? ''
-      }`}
+      className={`items-center rounded-xl px-5 py-3.5 active:opacity-80 ${
+        containerClass[variant]
+      } ${className ?? ''}`}
       {...props}
     >
       <Text className={`text-base font-semibold ${labelClass[variant]}`}>{label}</Text>

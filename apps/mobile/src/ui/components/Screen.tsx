@@ -7,10 +7,18 @@ interface ScreenProps {
   subtitle?: string;
   /** Tab screens draw their own title under the status bar; modal screens have a native header. */
   withTopInset?: boolean;
+  /** A small action shown at the right of the title (e.g. a header button). */
+  headerRight?: React.ReactNode;
   children?: React.ReactNode;
 }
 
-export function Screen({ title, subtitle, withTopInset = true, children }: ScreenProps) {
+export function Screen({
+  title,
+  subtitle,
+  withTopInset = true,
+  headerRight,
+  children,
+}: ScreenProps) {
   const insets = useSafeAreaInsets();
   const paddingTop = withTopInset ? insets.top + 16 : 16;
 
@@ -20,9 +28,14 @@ export function Screen({ title, subtitle, withTopInset = true, children }: Scree
       contentContainerStyle={[styles.content, { paddingTop }]}
       contentInsetAdjustmentBehavior="never"
     >
-      {title ? <Text className="text-3xl font-bold text-foreground">{title}</Text> : null}
-      {subtitle ? <Text className="mt-1 text-base text-muted">{subtitle}</Text> : null}
-      <View className="mt-6 gap-4">{children}</View>
+      {title ? (
+        <View className="flex-row items-center justify-between">
+          <Text className="text-[28px] font-bold tracking-tight text-foreground">{title}</Text>
+          {headerRight}
+        </View>
+      ) : null}
+      {subtitle ? <Text className="mt-0.5 text-[15px] text-muted">{subtitle}</Text> : null}
+      <View className={`${title || subtitle ? 'mt-5' : ''} gap-3`}>{children}</View>
     </ScrollView>
   );
 }

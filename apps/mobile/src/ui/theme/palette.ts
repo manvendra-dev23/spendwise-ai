@@ -6,31 +6,33 @@ export type Scheme = 'light' | 'dark';
 
 /** Single source of truth for colours (hex). Tailwind reads them as CSS variables. */
 export const palettes: Record<Scheme, Palette> = {
-  dark: {
-    background: '#0B0B12',
-    surface: '#16161F',
-    'surface-muted': '#1F1F2B',
-    border: '#2A2A38',
-    foreground: '#F5F5FA',
-    muted: '#9A9AB0',
-    primary: '#7C6CF2',
-    'primary-foreground': '#FFFFFF',
-    success: '#22C55E',
-    warning: '#F59E0B',
-    danger: '#F43F5E',
-  },
+  // "Ledger": warm paper, ink text, one deep money-green accent. Red is kept for
+  // over-budget/destructive only, amber for warnings, so colour always means something.
   light: {
-    background: '#F7F7FB',
+    background: '#F6F5F1',
     surface: '#FFFFFF',
-    'surface-muted': '#EFEFF5',
-    border: '#E3E3EC',
-    foreground: '#12121A',
-    muted: '#6B6B80',
-    primary: '#6C5CE7',
+    'surface-muted': '#EFEDE7',
+    border: '#E6E3DC',
+    foreground: '#1A1C1A',
+    muted: '#6B6E68',
+    primary: '#1E6B4E',
     'primary-foreground': '#FFFFFF',
-    success: '#16A34A',
-    warning: '#D97706',
-    danger: '#E11D48',
+    success: '#2F7D55',
+    warning: '#B26B12',
+    danger: '#C23B2F',
+  },
+  dark: {
+    background: '#121412',
+    surface: '#1B1E1B',
+    'surface-muted': '#252925',
+    border: '#2C312C',
+    foreground: '#ECEDEA',
+    muted: '#9A9F98',
+    primary: '#4FB58A',
+    'primary-foreground': '#0C1A13',
+    success: '#5FC08A',
+    warning: '#E0A43A',
+    danger: '#EF6A5F',
   },
 };
 

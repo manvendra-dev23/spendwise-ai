@@ -1,12 +1,13 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { SearchX } from 'lucide-react-native';
+import { CategoryIcon } from '../features/expenses/components/CategoryIcon';
 import { useCategories, useExpense, useMarkReviewed } from '../features/expenses/hooks';
 import { useDeleteWithUndo } from '../features/expenses/useDeleteWithUndo';
 import { formatDayLabel } from '../lib/dates';
-import { formatMoney } from '../lib/money';
 import type { RootStackParamList } from '../navigation/types';
-import { Button, Card, EmptyState } from '../ui';
+import { Amount, Button, Card, EmptyState } from '../ui';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ExpenseDetail'>;
 
@@ -38,7 +39,7 @@ export function ExpenseDetailScreen({ navigation, route }: Props) {
   if (!expense) {
     return (
       <ScrollView className="flex-1 bg-background" contentContainerStyle={styles.content}>
-        <EmptyState emoji="🤷" title="Expense not found" body="It may have been deleted." />
+        <EmptyState icon={SearchX} title="Expense not found" body="It may have been deleted." />
       </ScrollView>
     );
   }
@@ -51,27 +52,32 @@ export function ExpenseDetailScreen({ navigation, route }: Props) {
   return (
     <ScrollView className="flex-1 bg-background" contentContainerStyle={styles.content}>
       <View className="items-center py-6">
-        <Text className="text-5xl">{category?.emoji ?? '📦'}</Text>
-        <Text
-          className={`mt-3 text-5xl font-bold ${isIncome ? 'text-success' : 'text-foreground'}`}
-          style={{ fontVariant: ['tabular-nums'] }}
-        >
-          {isIncome ? '+' : ''}
-          {formatMoney(expense.amountMinor, { currency: expense.currency, decimals: 'always' })}
-        </Text>
-        <Text className="mt-2 text-base text-muted">{expense.merchant ?? category?.name}</Text>
+        <CategoryIcon category={category} size={52} />
+        <View className="mt-4">
+          <Amount
+            amountMinor={expense.amountMinor}
+            currency={expense.currency}
+            prefix={isIncome ? '+' : ''}
+            className={`text-[40px] font-bold tracking-tight ${
+              isIncome ? 'text-success' : 'text-foreground'
+            }`}
+            symbolClassName="text-[26px] font-semibold text-muted"
+          />
+        </View>
+        <Text className="mt-1 text-[15px] text-muted">{expense.merchant ?? category?.name}</Text>
       </View>
 
       {expense.parseStatus === 'local' ? (
-        <Card className="mb-4 border-primary/40 bg-primary/10 p-4">
-          <Text className="text-sm text-foreground">
-            ✨ Read on your phone while the AI was unavailable. It will refine the category and
-            details automatically when it’s reachable. The amount you saved won’t change.
+        <View className="mb-3 rounded-card bg-surface-muted p-4">
+          <Text className="text-[13px] font-semibold text-foreground">Waiting for AI</Text>
+          <Text className="mt-1 text-[13px] leading-5 text-muted">
+            Read on your phone while the AI was unreachable. The category and details will be
+            refined once it’s back. The amount won’t change.
           </Text>
-        </Card>
+        </View>
       ) : null}
       {expense.parseStatus === 'needs_review' ? (
-        <Card className="mb-4 gap-3 border-warning/40 bg-warning/10 p-4">
+        <Card className="mb-3 gap-3 border-warning/40 bg-warning/10">
           <Text className="text-sm text-foreground">
             The AI read this differently (or wasn’t sure), so nothing was changed. Check the details
             below.
@@ -99,13 +105,13 @@ export function ExpenseDetailScreen({ navigation, route }: Props) {
         ) : null}
         {expense.merchant ? <DetailRow label="Merchant" value={expense.merchant} /> : null}
         {expense.note ? <DetailRow label="Note" value={expense.note} /> : null}
-        <DetailRow label="Added" value={expense.source === 'voice' ? 'By voice 🎙️' : 'Manually'} />
+        <DetailRow label="Added" value={expense.source === 'voice' ? 'By voice' : 'Manually'} />
         {expense.rawTranscript ? (
           <DetailRow label="You said" value={`“${expense.rawTranscript}”`} />
         ) : null}
       </Card>
 
-      <View className="mt-6 gap-3">
+      <View className="mt-5 gap-1">
         <Button
           label="Edit"
           variant="secondary"

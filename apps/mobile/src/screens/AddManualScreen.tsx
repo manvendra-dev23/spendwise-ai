@@ -1,3 +1,4 @@
+import { SearchX } from 'lucide-react-native';
 import React from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -52,7 +53,7 @@ export function AddManualScreen({ navigation, route }: Props) {
   if (expenseId && !existing.data) {
     return (
       <ScrollView className="flex-1 bg-background" contentContainerStyle={styles.content}>
-        <EmptyState emoji="🤷" title="Expense not found" body="It may have been deleted." />
+        <EmptyState icon={SearchX} title="Expense not found" body="It may have been deleted." />
       </ScrollView>
     );
   }
