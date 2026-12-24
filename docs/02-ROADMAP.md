@@ -102,8 +102,9 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [x] ~~Own native module~~ done in Phase 2 (`SpendwiseSpeech`)
 - [ ] Accessibility pass: labels, Dynamic Type / font scaling, contrast, VoiceOver/TalkBack
 - [x] App icon generated from one SVG (`pnpm brand`: iOS 1024 + Android legacy, round, adaptive and themed/monochrome) + splash with `react-native-bootsplash` (`pnpm splash`), hidden once the DB is ready
-- [ ] Android release hardening: R8/ProGuard on (`minifyEnabled true`) + keep rules for libraries that need them; check that the release build still works
-- [ ] **You:** try app lock on the phone (fingerprint prompt) and the quick actions from the launcher; check the themed icon (Android 13+ "Themed icons")
+- [x] Android release hardening: R8 + `shrinkResources` on; no app keep rules needed (libraries ship theirs). Release APK (arm64) tested on the phone: data, charts, speech module, share sheet, deep links
+- [x] App lock tried on the phone
+- [ ] **You:** quick actions from the launcher; themed icon (Android 13+ "Themed icons")
 - [ ] Performance pass: profile, fix re-renders, **record numbers**
 
 ## Phase 6 — Testing & store prep (Weeks 9–10)

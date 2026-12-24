@@ -7,7 +7,7 @@ React Native **CLI** (no Expo; latest stable RN, New Architecture, Hermes) · Ty
 
 ## Layout & commands
 - App ID: `com.spendwiseai.app` (both platforms). RN 0.89, React Navigation 7 classic API with typed param lists in `src/navigation/types.ts`.
-- pnpm `nodeLinker: hoisted`: all deps live in the ROOT `node_modules`; Android Gradle paths point there (`android/settings.gradle`, `android/app/build.gradle`).
+- pnpm `nodeLinker: hoisted`: all deps live in the ROOT `node_modules`; Android Gradle paths point there (`android/settings.gradle`, `android/app/build.gradle`, incl. `hermesCommand`). Release builds run R8: after adding a native library, smoke-test `./gradlew assembleRelease` on a device.
 - From the repo root: `pnpm start | ios | android | pods | lint | typecheck | test`.
 - Styling: NativeWind classNames with colour tokens (`bg-background`, `text-muted`, `bg-primary`…) from `src/ui/theme/palette.ts`; use `useTheme().palette` where a JS colour is needed (icons, navigation). Light theme by default (Settings → Appearance). Category icons/colours come from `src/features/expenses/categoryVisuals.ts` (`<CategoryIcon>`, `useCategoryColor()`), not the DB colour. No emoji in UI chrome.
 - Amounts: use `tabularNums` from `src/ui` (iOS only), never `fontVariant: ['tabular-nums']` directly: on Android, Roboto widens the comma ("₹3 , 435"). Hero amounts use `<Amount>`.
