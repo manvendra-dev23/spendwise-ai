@@ -11,7 +11,7 @@ import { useDailySpending, useMonthlyTotals } from '../features/insights/hooks';
 import { useSettingsStore } from '../features/settings/store';
 import { addMonths, formatMonthLabel, toMonthKey } from '../lib/dates';
 import { formatMoney, minorDigits } from '../lib/money';
-import { Card, EmptyState, Screen, SectionLabel, useTheme } from '../ui';
+import { Card, EmptyState, Screen, SectionLabel, Skeleton, useTheme } from '../ui';
 
 export function InsightsScreen() {
   const { palette } = useTheme();
@@ -19,7 +19,7 @@ export function InsightsScreen() {
   const currentMonth = toMonthKey(new Date());
   const [monthKey, setMonthKey] = useState(currentMonth);
 
-  const { data: summary } = useMonthSummary(monthKey);
+  const { data: summary, isPlaceholderData: switchingMonth } = useMonthSummary(monthKey);
   const { data: days = [] } = useDailySpending(monthKey);
   const { data: months = [] } = useMonthlyTotals(monthKey, 6);
   const { byId } = useCategories();
@@ -74,14 +74,22 @@ export function InsightsScreen() {
         </Pressable>
       </View>
 
-      {spent === 0 ? (
+      {!summary ? (
+        <Card className="items-center gap-4 py-6">
+          <Skeleton className="h-3.5 w-28 self-start" />
+          <Skeleton className="h-44 w-44 rounded-full" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-full" />
+        </Card>
+      ) : spent === 0 && !switchingMonth ? (
         <EmptyState
           icon={ChartPie}
           title="Nothing spent this month yet"
           body="Charts of where your money goes by category, day and month appear as you add expenses."
         />
       ) : (
-        <>
+        // The previous month stays (dimmed) until the new one is read.
+        <View className={`gap-3 ${switchingMonth ? 'opacity-50' : ''}`}>
           <Card>
             <SectionLabel>Where it went</SectionLabel>
             <CategoryDonut
@@ -128,7 +136,7 @@ export function InsightsScreen() {
               ) : null}
             </View>
           </Card>
-        </>
+        </View>
       )}
 
       {months.some(m => m.spentMinor > 0) ? (

@@ -14,7 +14,7 @@ import type { Expense } from '../features/expenses/types';
 import type { CategoryRow } from '../db/schema';
 import { formatDayLabel, toMonthKey } from '../lib/dates';
 import { formatMoney } from '../lib/money';
-import { Button, EmptyState, tabularNums, useTheme } from '../ui';
+import { Button, EmptyState, SkeletonRow, tabularNums, useTheme } from '../ui';
 
 function DeleteAction() {
   const { palette } = useTheme();
@@ -44,7 +44,8 @@ function SwipeableExpenseRow({ expense, category, onOpen, onDelete }: SwipeableE
       renderRightActions={renderDeleteAction}
       onSwipeableOpen={() => onDelete(expense.id)}
     >
-      <View className="px-5">
+      {/* Opaque: the delete action is drawn behind the row and would show through. */}
+      <View className="bg-background px-5">
         <ExpenseRow expense={expense} category={category} onPress={onOpen} />
       </View>
     </ReanimatedSwipeable>
@@ -55,7 +56,11 @@ export function TransactionsScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const [monthKey, setMonthKey] = useState(() => toMonthKey(new Date()));
-  const { data: expenses = [], isLoading } = useMonthExpenses(monthKey);
+  const {
+    data: expenses = [],
+    isLoading,
+    isPlaceholderData: switchingMonth,
+  } = useMonthExpenses(monthKey);
   const { data: summary } = useMonthSummary(monthKey);
   const { byId } = useCategories();
   const deleteWithUndo = useDeleteWithUndo();
@@ -108,7 +113,13 @@ export function TransactionsScreen() {
         ) : null}
       </View>
 
-      {!isLoading && items.length === 0 ? (
+      {isLoading ? (
+        <View className="px-5 pt-4">
+          {Array.from({ length: 6 }, (_, index) => (
+            <SkeletonRow key={index} />
+          ))}
+        </View>
+      ) : items.length === 0 && !switchingMonth ? (
         <View className="px-5 pt-6">
           <EmptyState
             icon={ReceiptText}
@@ -120,6 +131,7 @@ export function TransactionsScreen() {
         </View>
       ) : (
         <FlashList
+          style={switchingMonth ? styles.dimmed : undefined}
           data={items}
           renderItem={renderItem}
           keyExtractor={item => item.key}
@@ -133,4 +145,5 @@ export function TransactionsScreen() {
 
 const styles = StyleSheet.create({
   listContent: { paddingBottom: 32 },
+  dimmed: { opacity: 0.5 },
 });

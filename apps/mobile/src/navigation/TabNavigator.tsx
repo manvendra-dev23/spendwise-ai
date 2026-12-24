@@ -7,6 +7,7 @@ import { SettingsScreen } from '../screens/SettingsScreen';
 import { TransactionsScreen } from '../screens/TransactionsScreen';
 import { useTheme } from '../ui';
 import { MicTabButton } from './MicTabButton';
+import { renderScreenLayout } from './ScreenErrorBoundary';
 import type { TabParamList } from './types';
 
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -25,6 +26,8 @@ export function TabNavigator() {
 
   return (
     <Tab.Navigator
+      // Inside each tab, so a failing tab keeps the tab bar.
+      screenLayout={renderScreenLayout}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.primary,

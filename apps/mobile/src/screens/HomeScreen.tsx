@@ -20,6 +20,8 @@ import {
   ProgressRing,
   Screen,
   SectionLabel,
+  Skeleton,
+  SkeletonRow,
   tabularNums,
   useTheme,
 } from '../ui';
@@ -30,11 +32,13 @@ export function HomeScreen() {
   const navigation = useNavigation();
   const monthKey = toMonthKey(new Date());
   const { data: summary } = useMonthSummary(monthKey);
-  const { data: recent = [] } = useRecentExpenses(5);
+  const { data: recent } = useRecentExpenses(5);
   const { byId } = useCategories();
   const { palette } = useTheme();
   const categoryColor = useCategoryColor();
-  const overallBudget = useBudgetStatuses(monthKey)?.find(s => s.budget.categoryId === null);
+  // undefined while loading: don't offer "Set a monthly budget" before we know.
+  const budgetStatuses = useBudgetStatuses(monthKey);
+  const overallBudget = budgetStatuses?.find(s => s.budget.categoryId === null);
 
   const spent = summary?.spentMinor ?? 0;
   const transactionCount = (summary?.expenseCount ?? 0) + (summary?.incomeCount ?? 0);
@@ -79,19 +83,26 @@ export function HomeScreen() {
           <Text className="text-[13px] font-medium text-muted">
             Spent in {formatMonthLabel(monthKey).split(' ')[0]}
           </Text>
-          <View className="mt-1">
-            <Amount
-              amountMinor={spent}
-              className="text-[34px] font-bold tracking-tight text-foreground"
-              symbolClassName="text-[22px] font-semibold text-muted"
-            />
-          </View>
-          <Text className="mt-1 text-[13px] text-muted">
-            {transactionCount} {transactionCount === 1 ? 'transaction' : 'transactions'}
-            {summary && summary.incomeMinor > 0
-              ? ` · ${formatMoney(summary.incomeMinor)} received`
-              : ''}
-          </Text>
+          {summary ? (
+            <>
+              <View className="mt-1">
+                <Amount
+                  amountMinor={spent}
+                  className="text-[34px] font-bold tracking-tight text-foreground"
+                  symbolClassName="text-[22px] font-semibold text-muted"
+                />
+              </View>
+              <Text className="mt-1 text-[13px] text-muted">
+                {transactionCount} {transactionCount === 1 ? 'transaction' : 'transactions'}
+                {summary.incomeMinor > 0 ? ` · ${formatMoney(summary.incomeMinor)} received` : ''}
+              </Text>
+            </>
+          ) : (
+            <View className="gap-2.5 py-1.5">
+              <Skeleton className="h-9 w-36 rounded-lg" />
+              <Skeleton className="h-3 w-24" />
+            </View>
+          )}
           {overallBudget ? (
             <Text
               className={`mt-3 text-[13px] font-medium ${
@@ -104,7 +115,7 @@ export function HomeScreen() {
                   )}`
                 : `${formatMoney(-overallBudget.remainingMinor)} over budget`}
             </Text>
-          ) : (
+          ) : budgetStatuses ? (
             <Pressable
               accessibilityRole="button"
               hitSlop={8}
@@ -113,7 +124,7 @@ export function HomeScreen() {
             >
               <Text className="text-[13px] font-medium text-primary">Set a monthly budget</Text>
             </Pressable>
-          )}
+          ) : null}
         </View>
         {overallBudget ? (
           <Pressable
@@ -183,7 +194,14 @@ export function HomeScreen() {
         </Card>
       ) : null}
 
-      {recent.length > 0 ? (
+      {!recent ? (
+        <Card className="pb-2">
+          <SectionLabel>Recent</SectionLabel>
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+        </Card>
+      ) : recent.length > 0 ? (
         <Card className="pb-2">
           <SectionLabel
             action={{

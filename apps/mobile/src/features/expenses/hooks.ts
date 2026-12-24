@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useExpenseRepository } from '../../db/DatabaseProvider';
 import type { CategoryRow } from '../../db/schema';
 import type { ReparsePayload } from '../outbox/types';
@@ -19,6 +19,9 @@ export function useMonthExpenses(monthKey: string) {
   const repository = useExpenseRepository();
   return useQuery({
     queryKey: expenseKeys.month(monthKey),
+    // Switching month keeps the old month on screen until the new one is read,
+    // instead of flashing "Nothing this month".
+    placeholderData: keepPreviousData,
     queryFn: () => repository.listByMonth(monthKey),
   });
 }
@@ -27,6 +30,7 @@ export function useMonthSummary(monthKey: string) {
   const repository = useExpenseRepository();
   return useQuery({
     queryKey: expenseKeys.summary(monthKey),
+    placeholderData: keepPreviousData,
     queryFn: () => repository.monthSummary(monthKey),
   });
 }

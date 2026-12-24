@@ -10,7 +10,7 @@ import { useSettingsStore } from '../features/settings/store';
 import { toMonthKey } from '../lib/dates';
 import { requestNotificationPermission } from '../services/notifications';
 import { formatMoney } from '../lib/money';
-import { Card, ProgressRing, Screen, SectionLabel, useSnackbar, useTheme } from '../ui';
+import { Card, ProgressRing, Screen, SectionLabel, Skeleton, useSnackbar, useTheme } from '../ui';
 
 /** Which budget the editor is open for: a category id, null for overall, undefined = closed. */
 type Editing = string | null | undefined;
@@ -19,7 +19,8 @@ export function BudgetsScreen() {
   const { palette } = useTheme();
   const currency = useSettingsStore(state => state.currency);
   const monthKey = toMonthKey(new Date());
-  const statuses = useBudgetStatuses(monthKey) ?? [];
+  const loadedStatuses = useBudgetStatuses(monthKey);
+  const statuses = loadedStatuses ?? [];
   const { categories, byId } = useCategories();
   const setBudget = useSetBudget();
   const removeBudget = useRemoveBudget();
@@ -54,7 +55,12 @@ export function BudgetsScreen() {
   return (
     <Screen withTopInset={false}>
       <Card className="items-center gap-3 py-6">
-        {overall ? (
+        {!loadedStatuses ? (
+          <>
+            <Skeleton className="h-[140px] w-[140px] rounded-full" />
+            <Skeleton className="h-4 w-40" />
+          </>
+        ) : overall ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Monthly budget, ${describe(overall, currency)}`}

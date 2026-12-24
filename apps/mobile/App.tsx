@@ -14,6 +14,7 @@ import { useSettingsStore } from './src/features/settings/store';
 import { AppLockGate } from './src/features/security/AppLockGate';
 import { linking } from './src/navigation/linking';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { ScreenErrorBoundary } from './src/navigation/ScreenErrorBoundary';
 import { useIosQuickActions } from './src/navigation/useIosQuickActions';
 import { createNavigationTheme } from './src/navigation/theme';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
@@ -25,14 +26,17 @@ export default function App() {
       <SafeAreaProvider>
         <ThemeProvider>
           <QueryClientProvider client={queryClient}>
-            <DatabaseProvider>
-              <AppLockGate>
-                <AppNavigation />
-                <OutboxHost />
-                <BudgetAlertsHost />
-                <SnackbarHost />
-              </AppLockGate>
-            </DatabaseProvider>
+            {/* Last resort for crashes outside a screen (hosts, providers). */}
+            <ScreenErrorBoundary>
+              <DatabaseProvider>
+                <AppLockGate>
+                  <AppNavigation />
+                  <OutboxHost />
+                  <BudgetAlertsHost />
+                  <SnackbarHost />
+                </AppLockGate>
+              </DatabaseProvider>
+            </ScreenErrorBoundary>
           </QueryClientProvider>
         </ThemeProvider>
       </SafeAreaProvider>

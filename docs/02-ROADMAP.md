@@ -94,7 +94,7 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 
 ## Phase 5 — Polish (Week 8)
 - [x] Onboarding (3 screens) + AI consent screen; consent off = nothing leaves the phone (local parse saved as final, outbox paused); toggle in Settings → Privacy
-- [ ] Empty states, loading skeletons, error states for every screen
+- [x] Empty, loading and error states: per-screen error boundary (navigator `screenLayout`) that failed queries throw into; skeletons on first load; previous month kept (dimmed) while the next loads, so empty states never flash
 - [x] App lock (optional): no extra library. A Keychain/Keystore item with "biometrics or device passcode" access control, so the OS makes the unlock decision; asks again after 60 s in the background
 - [x] App-switcher privacy: Android `setRecentsScreenshotEnabled(false)` (API 33+), iOS cover view while inactive
 - [x] CSV export via `react-native-share` (base64 data URL, no file-system library; UTF-8 BOM for Excel) + "Delete all data" (real erase + VACUUM, back to onboarding)
