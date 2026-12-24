@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { ExpenseRow } from '../features/expenses/components/ExpenseRow';
 import { useCategories, useMonthSummary, useRecentExpenses } from '../features/expenses/hooks';
+import { pendingCapture, type PendingCapture } from '../features/voice/pendingCapture';
 import { greetingFor } from '../lib/greeting';
 import { toMonthKey } from '../lib/dates';
 import { formatMoney } from '../lib/money';
-import { Button, Card, Screen, SectionLabel } from '../ui';
+import { Button, Card, OfflineBanner, Screen, SectionLabel } from '../ui';
 
 const TOP_CATEGORY_COUNT = 4;
 
@@ -22,8 +23,39 @@ export function HomeScreen() {
   const topCategories = (summary?.byCategory ?? []).slice(0, TOP_CATEGORY_COUNT);
   const openExpense = (id: string) => navigation.navigate('ExpenseDetail', { id });
 
+  // A voice entry interrupted by the app closing (read whenever Home is shown).
+  const [pending, setPending] = useState<PendingCapture | null>(null);
+  useFocusEffect(useCallback(() => setPending(pendingCapture.get()), []));
+
   return (
     <Screen title={greetingFor(new Date())} subtitle="Here's your month so far">
+      <OfflineBanner />
+
+      {pending ? (
+        <Card className="gap-3 border-primary/40">
+          <Text className="text-base font-semibold text-foreground">Unsaved voice entry</Text>
+          <Text className="text-base italic text-muted">“{pending.transcript}”</Text>
+          <View className="flex-row gap-3">
+            <Button
+              label="Finish it"
+              className="flex-1"
+              onPress={() =>
+                navigation.navigate('AddVoice', { resumeTranscript: pending.transcript })
+              }
+            />
+            <Button
+              label="Discard"
+              variant="secondary"
+              className="flex-1"
+              onPress={() => {
+                pendingCapture.clear();
+                setPending(null);
+              }}
+            />
+          </View>
+        </Card>
+      ) : null}
+
       <Card>
         <SectionLabel>Spent this month</SectionLabel>
         <Text

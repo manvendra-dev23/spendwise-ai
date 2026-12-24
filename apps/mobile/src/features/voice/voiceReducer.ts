@@ -22,11 +22,15 @@ export type VoiceState =
       drafts: VoiceDraft[];
       origin: DraftOrigin;
       notice: string | null;
+      /** The user edited or removed a draft: what gets saved is their call. */
+      touched: boolean;
     }
   | { status: 'error'; transcript: string | null; problem: VoiceProblem };
 
 export type VoiceAction =
   | { type: 'START_REQUESTED' }
+  /** Re-process a transcript captured before the app was closed. */
+  | { type: 'RESUME'; transcript: string }
   | { type: 'LISTENING' }
   | { type: 'PARTIAL'; text: string }
   | { type: 'FINAL'; text: string }
@@ -49,6 +53,10 @@ export function voiceReducer(state: VoiceState, action: VoiceAction): VoiceState
       return state.status === 'listening' || state.status === 'processing'
         ? state
         : { status: 'starting' };
+    case 'RESUME':
+      return state.status === 'idle'
+        ? { status: 'processing', transcript: action.transcript }
+        : state;
     case 'LISTENING':
       return state.status === 'starting' ? { status: 'listening', transcript: '' } : state;
     case 'PARTIAL':
@@ -75,6 +83,7 @@ export function voiceReducer(state: VoiceState, action: VoiceAction): VoiceState
             drafts: action.drafts,
             origin: action.origin,
             notice: action.notice,
+            touched: false,
           }
         : state;
     case 'NOT_EXPENSE':
@@ -100,6 +109,7 @@ export function voiceReducer(state: VoiceState, action: VoiceAction): VoiceState
       return state.status === 'review'
         ? {
             ...state,
+            touched: true,
             drafts: state.drafts.map(draft =>
               draft.key === action.key ? { ...draft, ...action.patch } : draft,
             ),
@@ -108,7 +118,7 @@ export function voiceReducer(state: VoiceState, action: VoiceAction): VoiceState
     case 'REMOVE_DRAFT': {
       if (state.status !== 'review') return state;
       const drafts = state.drafts.filter(draft => draft.key !== action.key);
-      return drafts.length > 0 ? { ...state, drafts } : initialVoiceState;
+      return drafts.length > 0 ? { ...state, drafts, touched: true } : initialVoiceState;
     }
     case 'RESET':
       return initialVoiceState;

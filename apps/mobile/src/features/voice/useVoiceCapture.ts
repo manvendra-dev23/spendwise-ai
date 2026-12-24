@@ -10,6 +10,7 @@ import { useSettingsStore } from '../settings/store';
 import { draftsFromParse } from './drafts';
 import { haptics } from './haptics';
 import { parseLocally } from './localParser';
+import { pendingCapture } from './pendingCapture';
 import { SPEECH_HINTS } from './speechHints';
 import {
   speechService,
@@ -28,6 +29,8 @@ export type VoicePermission = SpeechPermission | 'unsupported' | 'checking';
 interface Deps {
   service?: SpeechService;
   parse?: (input: ParseRequest) => Promise<ParseResponse>;
+  /** A transcript captured before the app closed: skip listening, parse it. */
+  resumeTranscript?: string;
 }
 
 /**
@@ -35,7 +38,11 @@ interface Deps {
  * (with an on-device fallback) -> reviewable drafts. UI state lives in the
  * reducer; this hook only performs the side effects.
  */
-export function useVoiceCapture({ service = speechService, parse = api.parseExpense }: Deps = {}) {
+export function useVoiceCapture({
+  service = speechService,
+  parse = api.parseExpense,
+  resumeTranscript,
+}: Deps = {}) {
   const [state, dispatch] = useReducer(voiceReducer, initialVoiceState);
   const [permission, setPermission] = useState<VoicePermission>('checking');
   const currency = useSettingsStore(s => s.currency);
@@ -69,6 +76,8 @@ export function useVoiceCapture({ service = speechService, parse = api.parseExpe
     return () => {
       mounted.current = false;
       subscription.remove();
+      // Leaving the screen is a decision; only an app kill keeps the capture.
+      pendingCapture.clear();
       clearSilenceTimer();
       session.current?.cancel();
       session.current = null;
@@ -129,6 +138,16 @@ export function useVoiceCapture({ service = speechService, parse = api.parseExpe
     [parse, currency],
   );
 
+  // Resume once, on mount.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!resumeTranscript || resumed.current) return;
+    resumed.current = true;
+    pendingCapture.set(resumeTranscript);
+    dispatch({ type: 'RESUME', transcript: resumeTranscript });
+    parseTranscript(resumeTranscript).catch(() => {});
+  }, [resumeTranscript, parseTranscript]);
+
   const start = useCallback(async () => {
     if (session.current) return;
     let status = permission;
@@ -163,6 +182,7 @@ export function useVoiceCapture({ service = speechService, parse = api.parseExpe
               return;
             }
             haptics.heard();
+            pendingCapture.set(text.trim());
             dispatch({ type: 'FINAL', text });
             parseTranscript(text.trim()).catch(() => {});
           },
@@ -203,6 +223,7 @@ export function useVoiceCapture({ service = speechService, parse = api.parseExpe
   }, []);
 
   const reset = useCallback(() => {
+    pendingCapture.clear();
     clearSilenceTimer();
     session.current?.cancel();
     session.current = null;

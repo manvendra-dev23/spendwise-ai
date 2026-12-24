@@ -11,7 +11,8 @@ export type TabParamList = {
 
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
-  AddVoice: undefined;
+  /** `resumeTranscript`: finish a capture interrupted by an app kill. */
+  AddVoice: { resumeTranscript?: string } | undefined;
   /** With `expenseId` the form edits that expense; without it, it adds a new one. */
   AddManual: { expenseId?: string } | undefined;
   ExpenseDetail: { id: string };

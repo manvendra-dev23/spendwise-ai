@@ -1,7 +1,7 @@
 import type { ParseResponse } from '@spendwise/shared';
 import { withDay } from '../../lib/dates';
 import { toMinor } from '../../lib/money';
-import type { ExpenseInput, PaymentMethod, TransactionType } from '../expenses/types';
+import type { ExpenseInput, ParseStatus, PaymentMethod, TransactionType } from '../expenses/types';
 
 /** How the draft was produced: by the AI endpoint, or by the offline fallback. */
 export type DraftOrigin = 'llm' | 'local';
@@ -41,7 +41,7 @@ export function draftsFromParse(response: ParseResponse, makeKey: () => string):
 
 export function draftToInput(
   draft: VoiceDraft,
-  { transcript, origin, now }: { transcript: string; origin: DraftOrigin; now: Date },
+  { transcript, parseStatus, now }: { transcript: string; parseStatus: ParseStatus; now: Date },
 ): ExpenseInput {
   return {
     amountMinor: draft.amountMinor,
@@ -54,6 +54,17 @@ export function draftToInput(
     paymentMethod: draft.paymentMethod,
     source: 'voice',
     rawTranscript: transcript,
-    parseStatus: origin,
+    parseStatus,
   };
+}
+
+/**
+ * - AI-parsed: 'llm'.
+ * - Parsed on the phone and saved untouched: 'local' (+ an outbox job: the AI will
+ *   refine it later).
+ * - Parsed on the phone but edited by the user: 'manual' (a human checked it).
+ */
+export function parseStatusFor(origin: DraftOrigin, touched: boolean): ParseStatus {
+  if (origin === 'llm') return 'llm';
+  return touched ? 'manual' : 'local';
 }

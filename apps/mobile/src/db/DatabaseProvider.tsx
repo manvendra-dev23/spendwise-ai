@@ -1,17 +1,23 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { createExpenseRepository, type ExpenseRepository } from '../features/expenses/repository';
+import { createOutboxRepository, type OutboxRepository } from '../features/outbox/repository';
 import { createDatabase } from './createDatabase';
 import { runMigrations } from './migrate';
 import { openOpSqliteExecutor } from './opSqliteExecutor';
 import { seedDefaultCategories } from './seed';
 
+interface Repositories {
+  expenses: ExpenseRepository;
+  outbox: OutboxRepository;
+}
+
 type State =
   | { status: 'loading' }
-  | { status: 'ready'; repository: ExpenseRepository }
+  | { status: 'ready'; repositories: Repositories }
   | { status: 'error'; message: string };
 
-const RepositoryContext = createContext<ExpenseRepository | null>(null);
+const RepositoryContext = createContext<Repositories | null>(null);
 
 /** Opens SQLite, runs pending migrations and seeds categories before showing the app. */
 export function DatabaseProvider({ children }: { children: React.ReactNode }) {
@@ -26,7 +32,13 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
         const db = createDatabase(executor);
         await seedDefaultCategories(db);
         if (!cancelled) {
-          setState({ status: 'ready', repository: createExpenseRepository(db) });
+          setState({
+            status: 'ready',
+            repositories: {
+              expenses: createExpenseRepository(db),
+              outbox: createOutboxRepository(db),
+            },
+          });
         }
       } catch (error) {
         if (!cancelled) {
@@ -56,14 +68,17 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
     );
   }
   return (
-    <RepositoryContext.Provider value={state.repository}>{children}</RepositoryContext.Provider>
+    <RepositoryContext.Provider value={state.repositories}>{children}</RepositoryContext.Provider>
   );
 }
 
-export function useExpenseRepository(): ExpenseRepository {
-  const repository = useContext(RepositoryContext);
-  if (!repository) {
-    throw new Error('useExpenseRepository must be used inside <DatabaseProvider>');
+function useRepositories(): Repositories {
+  const repositories = useContext(RepositoryContext);
+  if (!repositories) {
+    throw new Error('Repositories are only available inside <DatabaseProvider>');
   }
-  return repository;
+  return repositories;
 }
+
+export const useExpenseRepository = (): ExpenseRepository => useRepositories().expenses;
+export const useOutboxRepository = (): OutboxRepository => useRepositories().outbox;

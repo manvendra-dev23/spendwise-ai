@@ -1,5 +1,6 @@
 import type { ParseResponse, ParsedExpense } from '@spendwise/shared';
 import { addDaysToKey } from '../../lib/dates';
+import { wordsToNumbers } from './numberWords';
 
 /**
  * Offline fallback when the AI endpoint can't be reached: a deliberately simple
@@ -134,15 +135,25 @@ const MULTIPLIERS: Record<string, number> = {
 };
 
 const AMOUNT =
-  /(?:₹|rs\.?\s*|inr\s*)?(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|hazaar|hazar|lakhs?|lac|crore)?\b/;
+  /(₹\s*|\brs\.?\s*|\binr\s*)?(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|hazaar|hazar|lakhs?|lac|crore)?\b(\s*(?:rupees?|rupaye|rupay|rs|inr|bucks)\b)?/g;
 
 const hasWord = (text: string, word: string) => new RegExp(`\\b${word}\\b`).test(text);
 
 function amountIn(segment: string): number | null {
-  const match = AMOUNT.exec(segment);
-  if (!match?.[1]) return null;
-  const value = Number(match[1].replace(/,/g, '')) * (match[2] ? MULTIPLIERS[match[2]] ?? 1 : 1);
-  return Number.isFinite(value) && value > 0 ? Math.round(value * 100) / 100 : null;
+  // With several numbers ("2 coffees for 300") prefer one marked as money
+  // (₹, rs, rupees), otherwise the largest.
+  let marked: number | null = null;
+  let largest: number | null = null;
+  for (const [, prefix, digits, multiplier, suffix] of segment.matchAll(AMOUNT)) {
+    if (!digits) continue;
+    const value =
+      Number(digits.replace(/,/g, '')) * (multiplier ? MULTIPLIERS[multiplier] ?? 1 : 1);
+    if (!Number.isFinite(value) || value <= 0) continue;
+    const rounded = Math.round(value * 100) / 100;
+    if ((prefix || suffix) && marked === null) marked = rounded;
+    if (largest === null || rounded > largest) largest = rounded;
+  }
+  return marked ?? largest;
 }
 
 /**
@@ -162,7 +173,7 @@ export function parseLocally(
   transcript: string,
   { today, currency }: { today: string; currency: string },
 ): ParseResponse {
-  const text = transcript.toLowerCase();
+  const text = wordsToNumbers(transcript.toLowerCase());
   if (FUTURE_PLAN.test(text)) return { isExpense: false, expenses: [] };
   const date = dateIn(text, today);
   const paymentMethod = PAYMENT.find(([, pattern]) => pattern.test(text))?.[0] ?? null;

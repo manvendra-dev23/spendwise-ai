@@ -2,6 +2,7 @@ export { Button } from './components/Button';
 export { Card } from './components/Card';
 export { Chip } from './components/Chip';
 export { EmptyState } from './components/EmptyState';
+export { OfflineBanner } from './components/OfflineBanner';
 export { Screen } from './components/Screen';
 export { SectionLabel } from './components/SectionLabel';
 export { SnackbarHost } from './components/SnackbarHost';

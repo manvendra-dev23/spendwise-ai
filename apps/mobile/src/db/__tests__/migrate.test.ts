@@ -1,18 +1,29 @@
 import { runMigrations } from '../migrate';
+import bundle from '../migrations/migrations';
 import { createSqlJsExecutor } from '../testing/sqlJsExecutor';
 
 describe('runMigrations', () => {
   it('creates the tables and records the migration', async () => {
     const executor = await createSqlJsExecutor();
     const applied = await runMigrations(executor);
-    expect(applied).toEqual(['0000_init']);
+    expect(applied).toEqual(['0000_init', '0001_outbox']);
 
     const tables = await executor.query(
       "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
     );
     expect(tables.map(row => row[0])).toEqual(
-      expect.arrayContaining(['__migrations', 'categories', 'expenses']),
+      expect.arrayContaining(['__migrations', 'categories', 'expenses', 'outbox']),
     );
+  });
+
+  it('upgrades an existing Phase 1 database (only the new migration runs)', async () => {
+    const executor = await createSqlJsExecutor();
+    const phase1 = {
+      journal: { entries: bundle.journal.entries.filter((e: { idx: number }) => e.idx === 0) },
+      migrations: bundle.migrations,
+    };
+    expect(await runMigrations(executor, phase1)).toEqual(['0000_init']);
+    expect(await runMigrations(executor)).toEqual(['0001_outbox']);
   });
 
   it('is idempotent: a second run applies nothing', async () => {

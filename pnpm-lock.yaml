@@ -224,6 +224,9 @@ importers:
       '@react-native-community/datetimepicker':
         specifier: ^9.3.1
         version: 9.3.1(react-native@0.89.1(patch_hash=9e72c2e36c724f833de960077b068684d54dbfd9489086f0df9ba4348f336d53)(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+      '@react-native-community/netinfo':
+        specifier: ^12.1.2
+        version: 12.1.2(react-native@0.89.1(patch_hash=9e72c2e36c724f833de960077b068684d54dbfd9489086f0df9ba4348f336d53)(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
       '@react-navigation/bottom-tabs':
         specifier: ^7.24.0
         version: 7.24.0(27a414c85bdb55fdb2fb019aea5740ba)
@@ -1969,6 +1972,12 @@ packages:
         optional: true
       react-native-windows:
         optional: true
+
+  '@react-native-community/netinfo@12.1.2':
+    resolution: {integrity: sha512-2pRcNkcd7ztQBIvwlLKnZdSBTTE6SiiL0qnmr1btjZemazyZGyOG/nxWZLVJx5bOKZfvt8fF2j8h+saYeN/gew==}
+    peerDependencies:
+      react: '*'
+      react-native: '>=0.59'
 
   '@react-native/asset-utils@0.89.1':
     resolution: {integrity: sha512-AVQuCCxXJm1Z1AflcggZG1AMEEeq/2tM+BMAQ+eodvoBtBpmx6e564cz6AyEwe7TJ+CNYjo0xY5bsMb11+70xw==}
@@ -7272,6 +7281,11 @@ snapshots:
   '@react-native-community/datetimepicker@9.3.1(react-native@0.89.1(patch_hash=9e72c2e36c724f833de960077b068684d54dbfd9489086f0df9ba4348f336d53)(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
     dependencies:
       invariant: 2.2.4
+      react: 19.3.0
+      react-native: 0.89.1(patch_hash=9e72c2e36c724f833de960077b068684d54dbfd9489086f0df9ba4348f336d53)(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1)
+
+  '@react-native-community/netinfo@12.1.2(react-native@0.89.1(patch_hash=9e72c2e36c724f833de960077b068684d54dbfd9489086f0df9ba4348f336d53)(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)':
+    dependencies:
       react: 19.3.0
       react-native: 0.89.1(patch_hash=9e72c2e36c724f833de960077b068684d54dbfd9489086f0df9ba4348f336d53)(@babel/core@7.29.21(supports-color@8.1.1))(@react-native-community/cli@21.1.2(supports-color@8.1.1)(typescript@6.0.3))(@react-native/metro-config@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1)
 

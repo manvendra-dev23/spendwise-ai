@@ -71,12 +71,15 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 **Demo:** say "Spent 450 on lunch at Swiggy and 80 on auto", and two expenses appear and are categorised.
 
 ## Phase 3 — Offline robustness (Weeks 5–6)
-- [ ] Outbox table + runner (app start, foreground, NetInfo reconnect)
-- [ ] Exponential backoff with jitter, idempotency keys, max attempts → `needs_review`
-- [ ] Local rule-based fallback parser: a basic one exists (Phase 2); grow it + 50+ table-driven tests
-- [ ] "✨ Improve with AI" for locally parsed items once back online
-- [ ] Offline indicator; test in airplane mode and by killing the app mid-parse
-- [ ] Whisper fallback (`/v1/transcribe`) when on-device STT is unavailable or fails
+- [x] Outbox table + runner (app start, foreground, NetInfo reconnect, kick after save, timer at the next due job)
+- [x] Expenses + their re-parse job written in **one transaction**; per-connection transaction queue
+- [x] Backoff with equal jitter (capped at 30 min); non-retryable errors or jobs older than 7 days → `needs_review`. No idempotency key: `/v1/parse` is stateless, so the client's apply step is the idempotent part (see ARCHITECTURE §7)
+- [x] Local fallback parser grown: English + Hindi number words ("two hundred and fifty", "dedh sau", "dhai hazaar"), prefers the ₹-marked or largest number; 57 new table-driven tests
+- [x] "✨ Improve with AI" happens automatically: AI may refine labels, **never silently change money**; disagreements become "Check" items with a "Looks right" button
+- [x] Offline pill (Home + voice screen); "AI pending" / "Check" badges; transcript shown on the detail screen
+- [x] Killed mid-parse: the transcript is kept (MMKV) and Home offers "Finish it / Discard"
+- [x] Tested on the phone: Worker stopped → voice → saved "AI pending" → Worker started → re-parsed, badge cleared, amount unchanged
+- [ ] ~~Whisper fallback~~ **deferred**: it needs audio recording + upload and a second provider key, and it doesn't help offline (the real gap). Revisit if on-device speech fails for real users
 
 **Demo:** turn on airplane mode, log by voice, turn airplane mode off, and watch it re-parse with AI on its own.
 

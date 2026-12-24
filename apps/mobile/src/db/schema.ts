@@ -60,6 +60,30 @@ export const expenses = sqliteTable(
   ],
 );
 
+/**
+ * Outbox: work that needs the network, saved in the same transaction as the data
+ * it belongs to, so it survives offline periods, app kills and reboots. A runner
+ * (features/outbox) drains it with backoff.
+ */
+export const outbox = sqliteTable(
+  'outbox',
+  {
+    /** UUID v7. Also the job's idempotency key. */
+    id: text('id').primaryKey(),
+    /** 'reparse': expenses parsed on-device; ask the AI to refine them later. */
+    kind: text('kind', { enum: ['reparse'] }).notNull(),
+    /** JSON, shape depends on `kind` (validated with Zod when read). */
+    payload: text('payload').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    /** ISO UTC; the job is due when this is <= now. */
+    nextAttemptAt: text('next_attempt_at').notNull(),
+    lastError: text('last_error'),
+    createdAt: text('created_at').notNull(),
+  },
+  table => [index('outbox_next_attempt_idx').on(table.nextAttemptAt)],
+);
+
 export type CategoryRow = typeof categories.$inferSelect;
 export type ExpenseRow = typeof expenses.$inferSelect;
 export type NewExpenseRow = typeof expenses.$inferInsert;
+export type OutboxRow = typeof outbox.$inferSelect;

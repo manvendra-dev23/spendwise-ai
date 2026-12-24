@@ -1,6 +1,9 @@
-import { and, asc, desc, eq, gte, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import type { SQLiteUpdateSetSource } from 'drizzle-orm/sqlite-core';
 import type { AppDatabase } from '../../db/createDatabase';
-import { categories, expenses, type NewExpenseRow } from '../../db/schema';
+import { categories, expenses, outbox, type NewExpenseRow } from '../../db/schema';
+import { inTransaction } from '../../db/transaction';
+import type { ReparsePayload } from '../outbox/types';
 import { deviceTimeZone, monthDateRange, toLocalDateKey } from '../../lib/dates';
 import { uuidv7 } from '../../lib/id';
 import type { Expense, ExpenseInput, MonthSummary, TransactionType } from './types';
@@ -32,6 +35,42 @@ export function createExpenseRepository(db: AppDatabase, deps: RepositoryDeps = 
   const timeZone = deps.timeZone ?? deviceTimeZone;
   const notDeleted = isNull(expenses.deletedAt);
 
+  function buildRow(input: ExpenseInput): NewExpenseRow {
+    assertValidAmount(input.amountMinor);
+    assertValidDate(input.occurredAt);
+    const timestamp = now().toISOString();
+    return {
+      id: newId(),
+      type: typeForCategory(input.categoryId),
+      amountMinor: input.amountMinor,
+      currency: input.currency ?? 'INR',
+      categoryId: input.categoryId,
+      merchant: cleanMerchant(input.merchant),
+      note: cleanNote(input.note),
+      paymentMethod: input.paymentMethod ?? null,
+      occurredAt: input.occurredAt.toISOString(),
+      localDate: toLocalDateKey(input.occurredAt),
+      tz: timeZone(),
+      source: input.source ?? 'manual',
+      rawTranscript: input.rawTranscript ?? null,
+      parseStatus: input.parseStatus ?? 'manual',
+      createdAt: timestamp,
+      updatedAt: timestamp,
+      deletedAt: null,
+    };
+  }
+
+  async function getByIds(ids: string[]): Promise<Expense[]> {
+    if (ids.length === 0) return [];
+    const rows = await db
+      .select()
+      .from(expenses)
+      .where(and(inArray(expenses.id, ids), notDeleted));
+    // Keep the caller's order (spoken order for a voice batch).
+    const byId = new Map(rows.map(row => [row.id, row]));
+    return ids.flatMap(id => byId.get(id) ?? []);
+  }
+
   async function getById(id: string): Promise<Expense | undefined> {
     const rows = await db
       .select()
@@ -45,28 +84,7 @@ export function createExpenseRepository(db: AppDatabase, deps: RepositoryDeps = 
     getById,
 
     async create(input: ExpenseInput): Promise<Expense> {
-      assertValidAmount(input.amountMinor);
-      assertValidDate(input.occurredAt);
-      const timestamp = now().toISOString();
-      const row: NewExpenseRow = {
-        id: newId(),
-        type: typeForCategory(input.categoryId),
-        amountMinor: input.amountMinor,
-        currency: input.currency ?? 'INR',
-        categoryId: input.categoryId,
-        merchant: cleanMerchant(input.merchant),
-        note: cleanNote(input.note),
-        paymentMethod: input.paymentMethod ?? null,
-        occurredAt: input.occurredAt.toISOString(),
-        localDate: toLocalDateKey(input.occurredAt),
-        tz: timeZone(),
-        source: input.source ?? 'manual',
-        rawTranscript: input.rawTranscript ?? null,
-        parseStatus: input.parseStatus ?? 'manual',
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        deletedAt: null,
-      };
+      const row = buildRow(input);
       await db.insert(expenses).values(row);
       const created = await getById(row.id);
       if (!created) {
@@ -75,8 +93,56 @@ export function createExpenseRepository(db: AppDatabase, deps: RepositoryDeps = 
       return created;
     },
 
+    /**
+     * Saves one voice utterance's expenses atomically. With `reparse`, the outbox
+     * job asking the AI to refine them is written in the SAME transaction: there is
+     * never an on-device-parsed expense without its pending job, or vice versa.
+     */
+    async createMany(
+      inputs: ExpenseInput[],
+      options: { reparse?: Omit<ReparsePayload, 'expenseIds'> } = {},
+    ): Promise<Expense[]> {
+      const rows = inputs.map(buildRow);
+      if (rows.length === 0) return [];
+      await inTransaction(db, async tx => {
+        await tx.insert(expenses).values(rows);
+        if (options.reparse) {
+          const payload: ReparsePayload = {
+            ...options.reparse,
+            expenseIds: rows.map(row => row.id),
+          };
+          const timestamp = now().toISOString();
+          await tx.insert(outbox).values({
+            id: newId(),
+            kind: 'reparse',
+            payload: JSON.stringify(payload),
+            attempts: 0,
+            nextAttemptAt: timestamp,
+            lastError: null,
+            createdAt: timestamp,
+          });
+        }
+      });
+      return getByIds(rows.map(row => row.id));
+    },
+
+    getByIds,
+
+    /** "This is correct": clears the needs-review / AI-pending state. */
+    async markReviewed(id: string): Promise<void> {
+      await db
+        .update(expenses)
+        .set({ parseStatus: 'manual', updatedAt: now().toISOString() })
+        .where(and(eq(expenses.id, id), notDeleted));
+    },
+
     async update(id: string, patch: Partial<ExpenseInput>): Promise<Expense> {
-      const changes: Partial<NewExpenseRow> = { updatedAt: now().toISOString() };
+      const changes: SQLiteUpdateSetSource<typeof expenses> = {
+        updatedAt: now().toISOString(),
+        // A human edited it: it's no longer "parsed on device, AI pending" or
+        // "needs review", and the outbox runner must leave it alone.
+        parseStatus: sql`CASE WHEN ${expenses.parseStatus} IN ('local', 'needs_review') THEN 'manual' ELSE ${expenses.parseStatus} END`,
+      };
       if (patch.amountMinor !== undefined) {
         assertValidAmount(patch.amountMinor);
         changes.amountMinor = patch.amountMinor;

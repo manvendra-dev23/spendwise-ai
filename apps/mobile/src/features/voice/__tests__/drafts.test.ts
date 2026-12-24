@@ -1,4 +1,4 @@
-import { draftsFromParse, draftToInput } from '../drafts';
+import { draftsFromParse, draftToInput, parseStatusFor } from '../drafts';
 
 describe('voice drafts', () => {
   const response = {
@@ -32,7 +32,7 @@ describe('voice drafts', () => {
   it('builds a voice ExpenseInput on the parsed day at the current time of day', () => {
     const [draft] = draftsFromParse(response, () => 'k');
     const now = new Date(2026, 11, 23, 19, 45, 0);
-    const input = draftToInput(draft!, { transcript: 'raw words', origin: 'llm', now });
+    const input = draftToInput(draft!, { transcript: 'raw words', parseStatus: 'llm', now });
     expect(input).toMatchObject({
       amountMinor: 45050,
       source: 'voice',
@@ -42,5 +42,11 @@ describe('voice drafts', () => {
     });
     expect(input.occurredAt.getDate()).toBe(22);
     expect(input.occurredAt.getHours()).toBe(19);
+  });
+
+  it('marks on-device parses for AI re-reading only when saved untouched', () => {
+    expect(parseStatusFor('llm', true)).toBe('llm');
+    expect(parseStatusFor('local', false)).toBe('local');
+    expect(parseStatusFor('local', true)).toBe('manual');
   });
 });

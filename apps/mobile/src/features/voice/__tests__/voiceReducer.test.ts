@@ -37,6 +37,14 @@ describe('voice reducer', () => {
       drafts: [draft('a')],
       origin: 'llm',
       notice: null,
+      touched: false,
+    });
+  });
+
+  it('resumes a transcript captured before the app closed', () => {
+    expect(run([{ type: 'RESUME', transcript: 'spent 450' }])).toEqual({
+      status: 'processing',
+      transcript: 'spent 450',
     });
   });
 
@@ -77,6 +85,7 @@ describe('voice reducer', () => {
       { type: 'UPDATE_DRAFT', key: 'b', patch: { categoryId: 'transport' } },
     ]);
     expect(state.status === 'review' && state.drafts[1]?.categoryId).toBe('transport');
+    expect(state.status === 'review' && state.touched).toBe(true);
     state = run([{ type: 'REMOVE_DRAFT', key: 'a' }], state);
     expect(state.status === 'review' && state.drafts.map(d => d.key)).toEqual(['b']);
     expect(run([{ type: 'REMOVE_DRAFT', key: 'b' }], state)).toEqual(initialVoiceState);

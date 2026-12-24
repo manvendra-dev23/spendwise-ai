@@ -5,19 +5,22 @@ import { MicOff } from 'lucide-react-native';
 import { useCategories, useCreateExpenses, useDeleteExpenses } from '../features/expenses/hooks';
 import { DraftCard } from '../features/voice/components/DraftCard';
 import { HoldToTalkButton } from '../features/voice/components/HoldToTalkButton';
-import { draftToInput } from '../features/voice/drafts';
+import { kickOutbox } from '../features/outbox/OutboxHost';
+import { draftToInput, parseStatusFor } from '../features/voice/drafts';
 import { haptics } from '../features/voice/haptics';
+import { pendingCapture } from '../features/voice/pendingCapture';
 import { useVoiceCapture } from '../features/voice/useVoiceCapture';
+import { deviceTimeZone, toIsoWithOffset } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import type { RootStackParamList } from '../navigation/types';
-import { Button, Card, Screen, useSnackbar, useTheme } from '../ui';
+import { Button, Card, OfflineBanner, Screen, useSnackbar, useTheme } from '../ui';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AddVoice'>;
 
 const EXAMPLES = ['“450 on lunch at Swiggy”', '“Uber 230 yesterday”', '“200 petrol aur 50 chai”'];
 
-export function AddVoiceScreen({ navigation }: Props) {
-  const voice = useVoiceCapture();
+export function AddVoiceScreen({ navigation, route }: Props) {
+  const voice = useVoiceCapture({ resumeTranscript: route.params?.resumeTranscript });
   const { state, permission } = voice;
   const { categories } = useCategories();
   const createMany = useCreateExpenses();
@@ -53,19 +56,32 @@ export function AddVoiceScreen({ navigation }: Props) {
   if (state.status === 'review') {
     const save = async () => {
       const now = new Date();
+      const parseStatus = parseStatusFor(state.origin, state.touched);
       const inputs = state.drafts.map(draft =>
-        draftToInput(draft, { transcript: state.transcript, origin: state.origin, now }),
+        draftToInput(draft, { transcript: state.transcript, parseStatus, now }),
       );
+      // Parsed on the phone and accepted as-is: let the AI re-read it later.
+      const reparse =
+        parseStatus === 'local'
+          ? {
+              transcript: state.transcript,
+              now: toIsoWithOffset(now),
+              tz: deviceTimeZone(),
+              currency: inputs[0]?.currency ?? 'INR',
+            }
+          : undefined;
       try {
-        const created = await createMany.mutateAsync(inputs);
+        const created = await createMany.mutateAsync({ inputs, reparse });
+        pendingCapture.clear();
+        if (reparse) kickOutbox();
         haptics.saved();
         navigation.goBack();
         const total = inputs.reduce((sum, input) => sum + input.amountMinor, 0);
         showSnackbar({
           message:
-            created.length === 1
+            (created.length === 1
               ? `Saved ${formatMoney(total, { currency: inputs[0]?.currency })}`
-              : `Saved ${created.length} expenses`,
+              : `Saved ${created.length} expenses`) + (reparse ? ' · AI will check it later' : ''),
           actionLabel: 'Undo',
           onAction: () => {
             deleteMany
@@ -139,6 +155,12 @@ export function AddVoiceScreen({ navigation }: Props) {
             : 'Hold to talk'}
         </Text>
 
+        {state.status === 'idle' ? (
+          <View className="mt-3">
+            <OfflineBanner message="Offline · entries are read on your phone, AI checks them later" />
+          </View>
+        ) : null}
+
         <View className="mt-3 min-h-16 w-full items-center px-2">
           {processing ? <ActivityIndicator className="mb-2" /> : null}
           {transcript ? (
@@ -162,6 +184,14 @@ export function AddVoiceScreen({ navigation }: Props) {
           ) : null}
           {state.status === 'error' ? (
             <Text className="mt-2 text-center text-base text-danger">{state.problem.message}</Text>
+          ) : null}
+          {state.status === 'error' &&
+          state.problem.kind === 'speech' &&
+          state.problem.code === 'network' ? (
+            <Text className="mt-2 text-center text-sm text-muted">
+              This phone needs internet for speech. For offline voice, download the English (India)
+              offline speech pack in your phone’s Google / speech settings, or type it.
+            </Text>
           ) : null}
         </View>
       </View>

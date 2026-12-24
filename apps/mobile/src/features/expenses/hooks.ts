@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useExpenseRepository } from '../../db/DatabaseProvider';
 import type { CategoryRow } from '../../db/schema';
+import type { ReparsePayload } from '../outbox/types';
 import type { ExpenseInput } from './types';
 
 export const expenseKeys = {
@@ -108,13 +109,14 @@ export function useCreateExpenses() {
   const repository = useExpenseRepository();
   const invalidate = useInvalidateExpenses();
   return useMutation({
-    mutationFn: async (inputs: ExpenseInput[]) => {
-      const created = [];
-      for (const input of inputs) {
-        created.push(await repository.create(input));
-      }
-      return created;
-    },
+    mutationFn: ({
+      inputs,
+      reparse,
+    }: {
+      inputs: ExpenseInput[];
+      /** Queue an AI re-read (expenses parsed on-device, saved untouched). */
+      reparse?: Omit<ReparsePayload, 'expenseIds'>;
+    }) => repository.createMany(inputs, { reparse }),
     // Also on error: some rows may have been written before the failure.
     onSettled: invalidate,
   });
@@ -131,5 +133,15 @@ export function useDeleteExpenses() {
       }
     },
     onSettled: invalidate,
+  });
+}
+
+/** "Looks right": clears the AI-pending / needs-review state. */
+export function useMarkReviewed() {
+  const repository = useExpenseRepository();
+  const invalidate = useInvalidateExpenses();
+  return useMutation({
+    mutationFn: (id: string) => repository.markReviewed(id),
+    onSuccess: invalidate,
   });
 }

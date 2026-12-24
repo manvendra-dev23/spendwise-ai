@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DatabaseProvider } from './src/db/DatabaseProvider';
+import { OutboxHost } from './src/features/outbox/OutboxHost';
 import { queryClient } from './src/lib/queryClient';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { createNavigationTheme } from './src/navigation/theme';
@@ -20,6 +21,7 @@ export default function App() {
           <QueryClientProvider client={queryClient}>
             <DatabaseProvider>
               <AppNavigation />
+              <OutboxHost />
               <SnackbarHost />
             </DatabaseProvider>
           </QueryClientProvider>

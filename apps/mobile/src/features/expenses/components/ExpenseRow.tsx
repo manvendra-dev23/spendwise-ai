@@ -32,7 +32,9 @@ function ExpenseRowView({ expense, category, onPress }: ExpenseRowProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${title}, ${isIncome ? 'received' : 'spent'} ${amount}`}
+      accessibilityLabel={`${title}, ${isIncome ? 'received' : 'spent'} ${amount}${
+        expense.parseStatus === 'needs_review' ? ', needs checking' : ''
+      }`}
       onPress={() => onPress?.(expense)}
       className="flex-row items-center gap-3 bg-background py-3 active:opacity-70"
     >
@@ -43,9 +45,16 @@ function ExpenseRowView({ expense, category, onPress }: ExpenseRowProps) {
         <Text className="text-xl">{category?.emoji ?? '📦'}</Text>
       </View>
       <View className="flex-1">
-        <Text numberOfLines={1} className="text-base font-semibold text-foreground">
-          {title}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          <Text numberOfLines={1} className="shrink text-base font-semibold text-foreground">
+            {title}
+          </Text>
+          {expense.parseStatus === 'local' ? (
+            <Text className="text-xs font-semibold text-primary">✨ AI pending</Text>
+          ) : expense.parseStatus === 'needs_review' ? (
+            <Text className="text-xs font-semibold text-warning">Check</Text>
+          ) : null}
+        </View>
         {subtitle ? (
           <Text numberOfLines={1} className="mt-0.5 text-sm text-muted">
             {subtitle}
