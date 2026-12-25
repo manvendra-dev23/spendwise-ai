@@ -30,6 +30,30 @@ public final class SpendwiseSpeechRecognizer: NSObject {
   private static let maxSessionSeconds: TimeInterval = 30
   /// After stop(), how long to wait for the recognizer's final result.
   private static let stopGraceSeconds: TimeInterval = 2.5
+  /// Same, after switching to server recognition (it has a network round trip).
+  private static let serverGraceSeconds: TimeInterval = 5
+
+  // On-device recognition with fallback. `supportsOnDeviceRecognition` only says
+  // the device *can* recognise on-device, not that the language model is
+  // installed and loads: on the simulator, or an iPhone whose en-IN model is
+  // missing or half-downloaded, the task fails with "Failed to initialize
+  // recognizer". Then the same session switches to Apple's server recognition,
+  // replaying the audio captured so far so no words are lost, and that locale
+  // skips on-device for the rest of the app session.
+  private static var onDeviceBroken = Set<String>()
+  /// ~13 s of audio at 48 kHz / 1024-frame buffers; only kept until on-device proves it works.
+  private static let maxReplayBuffers = 600
+
+  /// Guards what the audio thread touches: the request receiving audio and the replay buffer.
+  private let audioLock = NSLock()
+  private var liveRequest: SFSpeechAudioBufferRecognitionRequest?
+  private var replay: [AVAudioPCMBuffer]?
+  private var recognizer: SFSpeechRecognizer?
+  private var usingOnDevice = false
+  private var sessionLocale = ""
+  private var sessionContext: [String] = []
+  /// Bumped for every recognition task; callbacks from an older task are ignored.
+  private var taskGeneration = 0
 
   // MARK: Availability & permissions
 
@@ -105,15 +129,19 @@ public final class SpendwiseSpeechRecognizer: NSObject {
         return
       }
 
-      let request = SFSpeechAudioBufferRecognitionRequest()
-      request.shouldReportPartialResults = true
-      request.taskHint = .dictation
-      request.contextualStrings = contextualStrings
-      if #available(iOS 16.0, *) { request.addsPunctuation = false }
       // On-device keeps audio on the phone and works offline (when the model is installed).
-      if preferOnDevice && recognizer.supportsOnDeviceRecognition {
-        request.requiresOnDeviceRecognition = true
-      }
+      let onDevice =
+        preferOnDevice && recognizer.supportsOnDeviceRecognition
+        && !Self.onDeviceBroken.contains(locale)
+      let request = Self.makeRequest(contextualStrings, onDevice: onDevice)
+      self.recognizer = recognizer
+      self.sessionLocale = locale
+      self.sessionContext = contextualStrings
+      self.usingOnDevice = onDevice
+      self.audioLock.lock()
+      self.liveRequest = request
+      self.replay = onDevice ? [] : nil
+      self.audioLock.unlock()
 
       do {
         let session = AVAudioSession.sharedInstance()
@@ -127,9 +155,8 @@ public final class SpendwiseSpeechRecognizer: NSObject {
           completion("audio", "No microphone input is available.")
           return
         }
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self, weak request] buffer, _ in
-          request?.append(buffer)
-          self?.reportVolume(buffer)
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+          self?.receive(buffer)
         }
         self.tapInstalled = true
         self.audioEngine.prepare()
@@ -143,9 +170,7 @@ public final class SpendwiseSpeechRecognizer: NSObject {
       self.request = request
       self.latestText = ""
       self.finished = false
-      self.task = recognizer.recognitionTask(with: request) { [weak self] result, error in
-        DispatchQueue.main.async { self?.handle(result: result, error: error) }
-      }
+      self.startTask(with: request)
       self.maxDurationTimer = Timer.scheduledTimer(
         withTimeInterval: Self.maxSessionSeconds, repeats: false
       ) { [weak self] _ in self?.stop() }
@@ -178,9 +203,87 @@ public final class SpendwiseSpeechRecognizer: NSObject {
 
   // MARK: Internals
 
+  private static func makeRequest(_ contextualStrings: [String], onDevice: Bool)
+    -> SFSpeechAudioBufferRecognitionRequest
+  {
+    let request = SFSpeechAudioBufferRecognitionRequest()
+    request.shouldReportPartialResults = true
+    request.taskHint = .dictation
+    request.contextualStrings = contextualStrings
+    if #available(iOS 16.0, *) { request.addsPunctuation = false }
+    request.requiresOnDeviceRecognition = onDevice
+    return request
+  }
+
+  private func startTask(with request: SFSpeechAudioBufferRecognitionRequest) {
+    taskGeneration += 1
+    let generation = taskGeneration
+    task = recognizer?.recognitionTask(with: request) { [weak self] result, error in
+      DispatchQueue.main.async {
+        guard let self, generation == self.taskGeneration else { return }
+        self.handle(result: result, error: error)
+      }
+    }
+  }
+
+  /// Audio thread: feed the current request, and keep a copy while a fallback is still possible.
+  private func receive(_ buffer: AVAudioPCMBuffer) {
+    audioLock.lock()
+    liveRequest?.append(buffer)
+    if replay != nil, replay!.count < Self.maxReplayBuffers,
+      let copy = buffer.copy() as? AVAudioPCMBuffer
+    {
+      replay!.append(copy)
+    }
+    audioLock.unlock()
+    reportVolume(buffer)
+  }
+
+  private func stopReplay() {
+    audioLock.lock()
+    replay = nil
+    audioLock.unlock()
+  }
+
+  /// The on-device model failed to load and nothing was heard yet: same session, server recognition.
+  private func fallBackToServer() {
+    Self.onDeviceBroken.insert(sessionLocale)
+    usingOnDevice = false
+    let serverRequest = Self.makeRequest(sessionContext, onDevice: false)
+    audioLock.lock()
+    let buffered = replay ?? []
+    replay = nil
+    buffered.forEach { serverRequest.append($0) }
+    liveRequest = serverRequest
+    audioLock.unlock()
+
+    let failedTask = task
+    request = serverRequest
+    startTask(with: serverRequest)  // new generation: the failed task's late callbacks are ignored
+    failedTask?.cancel()
+
+    if !audioEngine.isRunning {
+      // Already released: send what we have and give the server time to answer.
+      serverRequest.endAudio()
+      stopGraceTimer?.invalidate()
+      stopGraceTimer = Timer.scheduledTimer(
+        withTimeInterval: Self.serverGraceSeconds, repeats: false
+      ) { [weak self] _ in self?.finishWithLatestText() }
+    }
+  }
+
+  /// Errors that mean "the local recognizer couldn't start", as opposed to "heard nothing".
+  private static func isOnDeviceFailure(_ error: NSError) -> Bool {
+    // Local speech recognition reports its own domain; the simulator's
+    // "Failed to initialize recognizer" is matched by text as a safety net.
+    error.domain == "kLSRErrorDomain"
+      || error.localizedDescription.localizedCaseInsensitiveContains("initialize recognizer")
+  }
+
   private func handle(result: SFSpeechRecognitionResult?, error: Error?) {
     guard !finished else { return }
     if let result {
+      if usingOnDevice { stopReplay() }  // on-device works: no fallback needed
       let text = result.bestTranscription.formattedString
       latestText = text
       if result.isFinal {
@@ -190,6 +293,10 @@ public final class SpendwiseSpeechRecognizer: NSObject {
       onResult?(text, false)
     }
     if let error {
+      if usingOnDevice, latestText.isEmpty, Self.isOnDeviceFailure(error as NSError) {
+        fallBackToServer()
+        return
+      }
       // After endAudio() iOS often reports an error instead of isFinal; if we
       // heard something, that's still a usable result.
       if !latestText.isEmpty {
@@ -233,6 +340,10 @@ public final class SpendwiseSpeechRecognizer: NSObject {
     stopAudio()
     request?.endAudio()
     request = nil
+    audioLock.lock()
+    liveRequest = nil
+    replay = nil
+    audioLock.unlock()
     if cancelTask { task?.cancel() }
     task = nil
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -262,8 +373,8 @@ public final class SpendwiseSpeechRecognizer: NSObject {
     case ("kAFAssistantErrorDomain", 203): return ("no_match", "Couldn't make that out.")
     case ("kAFAssistantErrorDomain", 1101), ("kAFAssistantErrorDomain", 1107):
       return ("network", "Speech recognition needs a connection right now.")
-    case ("kLSRErrorDomain", 102):
-      return ("unavailable", "The on-device speech model isn't installed.")
+    case ("kLSRErrorDomain", _):
+      return ("unavailable", "Speech recognition isn't ready on this device. Try again, or type it.")
     default: return ("unknown", error.localizedDescription)
     }
   }

@@ -65,7 +65,7 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [ ] Prompt v2: state the "future plans aren't expenses" rule explicitly (the model does it today without being told), bump `PROMPT_VERSION`, re-run the eval
 - [ ] Latency: compare models / prompt length with `GEMINI_MODEL=… pnpm eval`; target p50 < 2 s
 - [ ] **You:** `wrangler login`, `wrangler secret put GEMINI_API_KEY` / `JWT_SECRET`, `pnpm api:deploy`, then put the URL in `src/config.ts`
-- [ ] Test voice on a real iPhone (the simulator's speech recognition is unreliable)
+- [ ] Test voice on a real iPhone (the iOS 26 simulator can't run speech recognition at all: its speech models are Cryptex images only devices mount)
 - [ ] Replace the fixtures with recordings of real people (yourself, friends) once the app is on your phone
 
 **Demo:** say "Spent 450 on lunch at Swiggy and 80 on auto", and two expenses appear and are categorised.
