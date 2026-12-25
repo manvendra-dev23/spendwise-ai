@@ -22,6 +22,13 @@
       "when": 1798136840571,
       "tag": "0002_budgets",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798213945706,
+      "tag": "0003_query_indexes",
+      "breakpoints": true
     }
   ]
 }

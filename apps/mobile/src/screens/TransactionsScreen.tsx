@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ReceiptText, Trash2 } from 'lucide-react-native';
+import { ReceiptText, Trash2 } from '../ui/icons';
 import { ExpenseRow } from '../features/expenses/components/ExpenseRow';
 import { MonthSwitcher } from '../features/expenses/components/MonthSwitcher';
 import { groupByDay, type TransactionListItem } from '../features/expenses/grouping';

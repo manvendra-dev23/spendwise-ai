@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { CloudOff } from 'lucide-react-native';
+import { CloudOff } from '../icons';
 import { useIsOnline } from '../../lib/network';
 import { useTheme } from '../theme/ThemeProvider';
 

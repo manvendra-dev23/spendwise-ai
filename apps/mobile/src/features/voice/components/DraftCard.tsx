@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { AlertTriangle, X } from 'lucide-react-native';
+import { AlertTriangle, X } from '../../../ui/icons';
 import type { CategoryRow } from '../../../db/schema';
 import { addDaysToKey, formatDayLabel, toLocalDateKey } from '../../../lib/dates';
 import { currencySymbol, minorDigits, parseAmountInput } from '../../../lib/money';

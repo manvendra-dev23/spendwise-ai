@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ChartPie, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { ChartPie, ChevronLeft, ChevronRight } from '../ui/icons';
 import { BudgetsHeaderButton } from '../features/budgets/components/BudgetsHeaderButton';
 import { useCategories, useMonthSummary } from '../features/expenses/hooks';
 import { useCategoryColor } from '../features/expenses/useCategoryColor';

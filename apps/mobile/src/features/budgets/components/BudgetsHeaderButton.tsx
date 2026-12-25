@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Target } from 'lucide-react-native';
+import { Target } from '../../../ui/icons';
 import { toMonthKey } from '../../../lib/dates';
 import { useTheme } from '../../../ui';
 import { useBudgetStatuses } from '../hooks';

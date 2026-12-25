@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Text, View } from 'react-native';
-import { Lock } from 'lucide-react-native';
+import { Lock } from '../../ui/icons';
 import { Button, useTheme } from '../../ui';
 import { useSettingsStore } from '../settings/store';
 import { UNLOCK_METHODS, unlock } from './appLock';

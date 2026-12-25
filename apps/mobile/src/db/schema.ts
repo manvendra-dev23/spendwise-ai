@@ -53,9 +53,17 @@ export const expenses = sqliteTable(
     deletedAt: text('deleted_at'),
   },
   table => [
-    index('expenses_local_date_idx').on(table.localDate),
+    // Every screen reads active rows by local day, newest first. A partial index
+    // over exactly those rows, in that order: month ranges are an index range,
+    // "recent" reads the first few entries without sorting, and deleted rows
+    // aren't in it at all. The queries' own `deleted_at IS NULL` matches the
+    // index condition, so SQLite picks it even without ANALYZE statistics.
+    // (A plain index on deleted_at was dropped: IS NULL matches ~every row, and
+    // without statistics SQLite chose it for every query, reading the whole table.)
+    index('expenses_active_date_idx')
+      .on(table.localDate, table.occurredAt, table.id)
+      .where(sql`${table.deletedAt} IS NULL`),
     index('expenses_category_date_idx').on(table.categoryId, table.localDate),
-    index('expenses_deleted_at_idx').on(table.deletedAt),
     check('expenses_amount_positive', sql`${table.amountMinor} > 0`),
   ],
 );

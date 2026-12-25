@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Mic } from 'lucide-react-native';
+import { Mic } from '../ui/icons';
 import { useTheme } from '../ui';
 
 /** Raised centre button in the tab bar: the app's main action, always one tap away. */

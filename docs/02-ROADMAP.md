@@ -106,7 +106,8 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [x] Android release hardening: R8 + `shrinkResources` on; no app keep rules needed (libraries ship theirs). Release APK (arm64) tested on the phone: data, charts, speech module, share sheet, deep links
 - [x] App lock tried on the phone
 - [ ] **You:** quick actions from the launcher; themed icon (Android 13+ "Themed icons")
-- [ ] Performance pass: profile, fix re-renders, **record numbers**
+- [x] Performance pass, numbers in [07-PERFORMANCE.md](07-PERFORMANCE.md): cold start ~186 ms to first frame / ~0.5 s to data (release, Nord 2); query index fix (Home "recent" 22× faster at 10k rows, no longer grows with data); JS bundle −25% (icon imports); steady scrolling 0% jank at 90 Hz
+- [ ] Follow-up: Perfetto trace of the occasional 70–130 ms frame on tab switch and the chart-mount hitch (empty month → charts); try `detachInactiveScreens={false}` / keeping charts mounted, measured A/B
 
 ## Phase 6 — Testing & store prep (Weeks 9–10)
 - [ ] Maestro E2E flows for the critical paths

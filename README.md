@@ -64,3 +64,4 @@ React Native CLI (TypeScript, New Architecture) · React Navigation · on-device
 | [04 – Interview Prep](docs/04-INTERVIEW-PREP.md) | Pitch, STAR stories, Q&A by topic, concepts checklist, build log |
 | [05 – Release](docs/05-RELEASE.md) | Play Store & App Store requirements, signing, Gradle/Xcode/Fastlane release flow, common rejections |
 | [06 – AI Tools](docs/06-AI-TOOLS.md) | How AI tools are used during development + usage log |
+| [07 – Performance](docs/07-PERFORMANCE.md) | Measured startup, query, frame and size numbers (release build, real phone) + method |

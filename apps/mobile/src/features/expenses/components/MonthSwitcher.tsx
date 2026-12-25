@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight } from '../../../ui/icons';
 import { addMonths, formatMonthLabel, toMonthKey } from '../../../lib/dates';
 import { useTheme } from '../../../ui';
 

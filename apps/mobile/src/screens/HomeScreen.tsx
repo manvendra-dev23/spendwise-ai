@@ -1,7 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Mic } from 'lucide-react-native';
+import { Mic } from '../ui/icons';
 import { useBudgetStatuses } from '../features/budgets/hooks';
 import { levelColor } from '../features/budgets/levelColor';
 import { CategoryIcon } from '../features/expenses/components/CategoryIcon';
@@ -10,6 +10,7 @@ import { useCategoryColor } from '../features/expenses/useCategoryColor';
 import { useCategories, useMonthSummary, useRecentExpenses } from '../features/expenses/hooks';
 import { pendingCapture, type PendingCapture } from '../features/voice/pendingCapture';
 import { greetingFor } from '../lib/greeting';
+import { markStartup } from '../lib/startupTiming';
 import { formatMonthLabel, toMonthKey } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import {
@@ -43,6 +44,12 @@ export function HomeScreen() {
   // undefined while loading: don't offer "Set a monthly budget" before we know.
   const budgetStatuses = useBudgetStatuses(monthKey);
   const overallBudget = budgetStatuses?.find(s => s.budget.categoryId === null);
+
+  // First launch milestone: the numbers people opened the app for are on screen.
+  const homeLoaded = summary !== undefined && recent !== undefined;
+  useEffect(() => {
+    if (homeLoaded) markStartup('homeData');
+  }, [homeLoaded]);
 
   const spent = summary?.spentMinor ?? 0;
   const transactionCount = (summary?.expenseCount ?? 0) + (summary?.incomeCount ?? 0);

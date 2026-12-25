@@ -6,7 +6,7 @@ describe('runMigrations', () => {
   it('creates the tables and records the migration', async () => {
     const executor = await createSqlJsExecutor();
     const applied = await runMigrations(executor);
-    expect(applied).toEqual(['0000_init', '0001_outbox', '0002_budgets']);
+    expect(applied).toEqual(['0000_init', '0001_outbox', '0002_budgets', '0003_query_indexes']);
 
     const tables = await executor.query(
       "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
@@ -23,7 +23,11 @@ describe('runMigrations', () => {
       migrations: bundle.migrations,
     };
     expect(await runMigrations(executor, phase1)).toEqual(['0000_init']);
-    expect(await runMigrations(executor)).toEqual(['0001_outbox', '0002_budgets']);
+    expect(await runMigrations(executor)).toEqual([
+      '0001_outbox',
+      '0002_budgets',
+      '0003_query_indexes',
+    ]);
   });
 
   it('treats a migration renamed after it ran as applied (matched by index, not name)', async () => {

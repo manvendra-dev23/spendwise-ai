@@ -15,7 +15,7 @@ import {
   TrendingUp,
   Utensils,
   Wallet,
-} from 'lucide-react-native';
+} from '../../ui/icons';
 import type { Scheme } from '../../ui/theme/palette';
 
 interface Visual {

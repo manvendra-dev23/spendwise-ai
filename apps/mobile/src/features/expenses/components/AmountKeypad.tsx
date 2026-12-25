@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Delete } from 'lucide-react-native';
+import { Delete } from '../../../ui/icons';
 import { useTheme } from '../../../ui';
 import type { KeypadKey } from '../amountInput';
 

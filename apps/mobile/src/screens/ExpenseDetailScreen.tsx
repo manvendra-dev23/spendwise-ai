@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { SearchX } from 'lucide-react-native';
+import { SearchX } from '../ui/icons';
 import { CategoryIcon } from '../features/expenses/components/CategoryIcon';
 import { useCategories, useExpense, useMarkReviewed } from '../features/expenses/hooks';
 import { useDeleteWithUndo } from '../features/expenses/useDeleteWithUndo';

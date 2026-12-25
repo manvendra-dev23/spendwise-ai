@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronRight, Download, Target, Trash2 } from 'lucide-react-native';
+import { ChevronRight, Download, Target, Trash2 } from '../ui/icons';
 import { CategoryIcon } from '../features/expenses/components/CategoryIcon';
 import { useEraseAllData, useExportCsv } from '../features/data/hooks';
 import { useCategories } from '../features/expenses/hooks';

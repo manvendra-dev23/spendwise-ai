@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { MicOff } from 'lucide-react-native';
+import { MicOff } from '../ui/icons';
 import { useCategories, useCreateExpenses, useDeleteExpenses } from '../features/expenses/hooks';
 import { DraftCard } from '../features/voice/components/DraftCard';
 import { HoldToTalkButton } from '../features/voice/components/HoldToTalkButton';

@@ -1,4 +1,4 @@
-import { SearchX } from 'lucide-react-native';
+import { SearchX } from '../ui/icons';
 import React from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';

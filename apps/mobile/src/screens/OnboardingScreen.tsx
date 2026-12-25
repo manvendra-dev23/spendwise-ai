@@ -10,8 +10,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Mic, ShieldCheck, Smartphone, Target } from 'lucide-react-native';
-import type { LucideIcon } from 'lucide-react-native';
+import { Mic, ShieldCheck, Smartphone, Target } from '../ui/icons';
+import type { LucideIcon } from '../ui/icons';
 import { CategoryIcon } from '../features/expenses/components/CategoryIcon';
 import { useSettingsStore } from '../features/settings/store';
 import { Button, tabularNums, useTheme } from '../ui';

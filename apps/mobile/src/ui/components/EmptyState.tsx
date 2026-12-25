@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import type { LucideIcon } from 'lucide-react-native';
+import type { LucideIcon } from '../icons';
 import { useTheme } from '../theme/ThemeProvider';
 
 interface EmptyStateProps {

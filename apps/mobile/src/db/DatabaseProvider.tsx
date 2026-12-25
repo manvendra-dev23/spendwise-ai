@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import BootSplash from 'react-native-bootsplash';
+import { markStartup } from '../lib/startupTiming';
 import { createBudgetRepository, type BudgetRepository } from '../features/budgets/repository';
 import { createDataRepository, type DataRepository } from '../features/data/repository';
 import { createExpenseRepository, type ExpenseRepository } from '../features/expenses/repository';
@@ -67,6 +68,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
   // The native splash stays up until the database is open (or failed), so the
   // first frame the user sees is real content, not a blank screen.
   useEffect(() => {
+    if (state.status === 'ready') markStartup('dbReady');
     if (state.status !== 'loading') BootSplash.hide({ fade: true }).catch(() => {});
   }, [state.status]);
 

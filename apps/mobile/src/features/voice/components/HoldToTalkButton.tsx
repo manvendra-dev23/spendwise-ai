@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { Mic, Square } from 'lucide-react-native';
+import { Mic, Square } from '../../../ui/icons';
 import { useTheme } from '../../../ui';
 
 /** A press shorter than this is a tap: listening continues until the next tap. */
