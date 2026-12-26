@@ -80,6 +80,22 @@ def enableProguardInReleaseBuilds = true
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+/**
+ * Upload-key signing for Play. The four SPENDWISE_UPLOAD_* values live in
+ * ~/.gradle/gradle.properties (outside the repo; Gradle reads that file
+ * automatically), never in git. Without them, release builds fall back to
+ * the debug key so `run-android --mode release` still works for local
+ * testing, but bundleRelease (the Play upload) fails early: Play rejects
+ * debug-signed bundles anyway. See docs/05-RELEASE.md.
+ */
+def uploadKeyProps = [
+    "SPENDWISE_UPLOAD_STORE_FILE",
+    "SPENDWISE_UPLOAD_STORE_PASSWORD",
+    "SPENDWISE_UPLOAD_KEY_ALIAS",
+    "SPENDWISE_UPLOAD_KEY_PASSWORD",
+]
+def hasUploadKey = uploadKeyProps.every { project.hasProperty(it) && project.property(it) }
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -100,19 +116,34 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (hasUploadKey) {
+            release {
+                storeFile file(SPENDWISE_UPLOAD_STORE_FILE)
+                storePassword SPENDWISE_UPLOAD_STORE_PASSWORD
+                keyAlias SPENDWISE_UPLOAD_KEY_ALIAS
+                keyPassword SPENDWISE_UPLOAD_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig hasUploadKey ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
+    }
+}
+
+gradle.taskGraph.whenReady { graph ->
+    def uploading = graph.allTasks.any { it.project == project && it.name == "bundleRelease" }
+    if (uploading && !hasUploadKey) {
+        throw new GradleException(
+            "bundleRelease needs the upload key: set " + uploadKeyProps.join(", ") +
+            " in ~/.gradle/gradle.properties (see docs/05-RELEASE.md).")
     }
 }
 

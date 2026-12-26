@@ -61,17 +61,30 @@
 
 ### Android, one-time setup
 ```bash
-# 1. Create the upload keystore (keep it OUT of git; back it up in a password manager)
-keytool -genkeypair -v -storetype PKCS12 -keystore spendwise-upload.keystore \
+# 1. Create the upload keystore OUTSIDE the repo (keytool asks for a password,
+#    your name, etc.; use one password for both store and key)
+mkdir -p ~/keys && keytool -genkeypair -v -storetype PKCS12 \
+  -keystore ~/keys/spendwise-upload.keystore \
   -alias spendwise-upload -keyalg RSA -keysize 2048 -validity 10000
 
-# 2. Put the passwords in ~/.gradle/gradle.properties (NOT in the repo):
-#    SPENDWISE_UPLOAD_STORE_FILE=/abs/path/spendwise-upload.keystore
+# 2. Add these lines to ~/.gradle/gradle.properties (your home folder, NOT the repo's android/gradle.properties):
+#    SPENDWISE_UPLOAD_STORE_FILE=/Users/<you>/keys/spendwise-upload.keystore
 #    SPENDWISE_UPLOAD_KEY_ALIAS=spendwise-upload
 #    SPENDWISE_UPLOAD_STORE_PASSWORD=...
 #    SPENDWISE_UPLOAD_KEY_PASSWORD=...
-# 3. Add a `release` signingConfig in android/app/build.gradle that reads those properties
+chmod 600 ~/.gradle/gradle.properties
+
+# 3. Back up the .keystore file AND both passwords in a password manager now.
+
+# 4. Check: the certificate in the bundle must be yours, not "Android Debug"
+cd apps/mobile/android && ./gradlew bundleRelease
+keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep Owner
 ```
+`android/app/build.gradle` already has the `release` signing config: it uses the upload key when all four properties are set. Without them, `assembleRelease` / `run-android --mode release` fall back to the debug key (fine for testing on your phone), and `bundleRelease` stops with an error that names the missing properties, because Play rejects debug-signed bundles.
+
+On the first upload, keep **Play App Signing** on (the default): Google keeps the key that signs what users install, and your upload key can be reset through support if it is lost.
+
+**Permissions in the final manifest** (checked in the release merged manifest; all expected): `RECORD_AUDIO` (voice), `INTERNET` + `ACCESS_NETWORK_STATE` + `ACCESS_WIFI_STATE` (API, NetInfo for the outbox), `POST_NOTIFICATIONS` + `RECEIVE_BOOT_COMPLETED` + `WAKE_LOCK` + `FOREGROUND_SERVICE` (notify-kit / WorkManager: reminder survives reboots), `USE_BIOMETRIC` + `USE_FINGERPRINT` (app lock), `VIBRATE` (haptics). No typed `FOREGROUND_SERVICE_*` permission, so Play's foreground-service declaration doesn't apply. Re-check after adding a native library: `app/build/outputs/logs/manifest-merger-release-report.txt` says which library added what.
 
 ### Android, every release
 ```bash
