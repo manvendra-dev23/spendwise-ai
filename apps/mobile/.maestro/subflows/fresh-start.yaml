@@ -1,0 +1,11 @@
+# Wipes the app, then finishes onboarding with AI off, so no flow needs the
+# network or the API. Ends on Home.
+appId: com.spendwiseai.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+- tapOn: "Skip"
+- tapOn: "Keep everything on my phone"
+- assertVisible: "Log your first expense"

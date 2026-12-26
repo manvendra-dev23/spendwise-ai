@@ -1,0 +1,69 @@
+appId: com.spendwiseai.app
+name: Add an expense by typing, keep it across restarts, edit it, delete and undo
+tags: [smoke]
+---
+- runFlow: subflows/fresh-start.yaml
+
+# Add ₹450 at Swiggy (Food, UPI)
+- openLink: spendwise://add/manual
+- assertVisible: "Add expense"
+- tapOn: { id: "keypad-4" }
+- tapOn: { id: "keypad-5" }
+- tapOn: { id: "keypad-0" }
+- assertVisible: "Amount 450"
+- tapOn: "Food & Dining"
+- scrollUntilVisible:
+    element: "Where (merchant)"
+- tapOn: "UPI"
+- tapOn: "Where (merchant)"
+- inputText: "Swiggy"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save expense"
+- tapOn: "Save expense"
+- assertVisible: "Saved ₹450"
+- assertVisible: "Swiggy"
+
+# It is in the database, not just in memory
+- stopApp
+- launchApp
+- assertVisible: "Swiggy"
+- assertVisible: "₹450"
+
+# Edit: 450 → 520
+- tapOn: "Swiggy"
+- assertVisible: "Food & Dining"
+- tapOn: "Edit"
+- assertVisible: "Edit expense"
+- assertVisible: "Amount 450"
+- tapOn: { id: "keypad-backspace" }
+- tapOn: { id: "keypad-backspace" }
+- tapOn: { id: "keypad-backspace" }
+- tapOn: { id: "keypad-5" }
+- tapOn: { id: "keypad-2" }
+- tapOn: { id: "keypad-0" }
+- assertVisible: "Amount 520"
+- scrollUntilVisible:
+    element: "Save changes"
+- tapOn: "Save changes"
+- assertVisible: "Changes saved"
+- assertVisible: "₹520"
+- back
+- assertVisible: "₹520"
+
+# Delete, undo, delete again
+- tapOn: "Swiggy"
+- scrollUntilVisible:
+    element: "Delete"
+- tapOn: "Delete"
+- tapOn: "Undo"
+- assertVisible: "Swiggy"
+- tapOn: "Swiggy"
+- scrollUntilVisible:
+    element: "Delete"
+- tapOn: "Delete"
+- assertVisible: "Log your first expense"
+- stopApp
+- launchApp
+- assertVisible: "Log your first expense"
+- assertNotVisible: "Swiggy"

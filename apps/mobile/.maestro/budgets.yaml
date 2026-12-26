@@ -1,0 +1,45 @@
+appId: com.spendwiseai.app
+name: Monthly and category budgets track spending
+tags: [smoke]
+---
+- runFlow: subflows/fresh-start.yaml
+
+- openLink: spendwise://budgets
+- tapOn: "Set monthly budget"
+- tapOn: "Monthly limit"
+- inputText: "1000"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: "₹1,000 left of ₹1,000"
+
+- runFlow:
+    file: subflows/add-expense.yaml
+    env:
+      DIGITS: "8 5 0"
+      CATEGORY: "Food & Dining"
+
+# Saving returns to Budgets (the screen underneath), which updates at once
+- assertVisible: "85%"
+- assertVisible: "₹150 left of ₹1,000"
+# Home's budget pill shows the same and leads back to Budgets
+- back
+- tapOn: "Budget 85% used"
+- assertVisible: "₹150 left of ₹1,000"
+
+# A category budget that is already exceeded
+- scrollUntilVisible:
+    element: "Add Food & Dining budget"
+- tapOn: "Add Food & Dining budget"
+- tapOn: "Monthly limit"
+- inputText: "500"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: "₹850 / ₹500"
+# The row's screen-reader label says it in words
+- assertVisible: "Food & Dining budget, ₹350 over ₹500"
+
+# Removing it leaves the monthly budget alone
+- tapOn: "Food & Dining budget.*"
+- tapOn: "Remove budget"
+- assertNotVisible: "₹850 / ₹500"
+- assertVisible: "₹150 left of ₹1,000"

@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "e2e": "bash scripts/e2e.sh",
     "ios:clear-prebuild-caches": "rm -rf $HOME/Library/Caches/ReactNative",
     "db:generate": "drizzle-kit generate",
     "brand": "node scripts/generate-brand.mjs",

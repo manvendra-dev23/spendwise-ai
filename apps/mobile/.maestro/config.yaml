@@ -1,0 +1,6 @@
+# Maestro E2E suite. Run with `pnpm e2e` from the repo root (it picks an
+# emulator/simulator, never a physical phone: every flow wipes the app's data).
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: true

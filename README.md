@@ -18,6 +18,19 @@ pnpm android       # Android emulator / USB device
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
+### End-to-end tests (Maestro)
+
+Five flows in `apps/mobile/.maestro/` cover the critical paths: onboarding + AI consent, add/edit/delete/undo by typing (and that data survives a restart), budgets, CSV export + Delete all data, and refusing the microphone.
+
+```bash
+brew install mobile-dev-inc/tap/maestro         # once
+emulator -avd <your AVD> &                      # an Android emulator, not your phone
+pnpm e2e                                        # release build → install → all flows (~3.5 min)
+E2E_SKIP_BUILD=1 pnpm e2e .maestro/budgets.yaml # one flow, reuse the last build
+```
+
+Every flow wipes the app's data first, so `pnpm e2e` refuses physical phones. Failures leave screenshots and the view hierarchy in `~/.maestro/tests/`.
+
 ### AI backend (Cloudflare Worker, `apps/api`)
 
 The app never holds an LLM key: it calls our Worker, which calls Gemini.

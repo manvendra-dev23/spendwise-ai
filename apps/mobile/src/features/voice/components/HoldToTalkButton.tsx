@@ -62,6 +62,7 @@ export function HoldToTalkButton({ listening, disabled, volume, onStart, onStop 
         style={ringStyle}
       />
       <Pressable
+        testID="hold-to-talk"
         accessibilityRole="button"
         accessibilityLabel={listening ? 'Stop listening' : 'Hold to talk'}
         accessibilityHint={

@@ -1,0 +1,25 @@
+appId: com.spendwiseai.app
+name: Onboarding walks through every page and the AI consent choice
+tags: [smoke]
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Say it. It’s logged."
+- tapOn: "Next"
+- assertVisible: "Your data stays on your phone"
+- tapOn: "Next"
+- assertVisible: "See where it goes"
+- tapOn: "Next"
+- assertVisible: "Use AI to read your entries?"
+- assertNotVisible: "Skip"
+- tapOn: "Keep everything on my phone"
+- assertVisible: "Log your first expense"
+# The choice sticks: AI reading is off in Settings.
+- tapOn: "Settings"
+- assertVisible:
+    text: "Read entries with AI"
+    checked: false
+- stopApp
+- launchApp
+- assertVisible: "Log your first expense"
+- assertNotVisible: "Say it. It’s logged."

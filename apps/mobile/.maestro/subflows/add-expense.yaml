@@ -1,0 +1,18 @@
+# Adds an expense through the typed form. Params (env):
+#   DIGITS   amount as space-separated keypad keys, e.g. "8 5 0"
+#   CATEGORY category name as shown in the grid, e.g. "Food & Dining"
+appId: com.spendwiseai.app
+---
+- openLink: spendwise://add/manual
+- assertVisible: "Add expense"
+- evalScript: ${output.keys = DIGITS.split(' ')}
+- repeat:
+    times: ${output.keys.length}
+    commands:
+      - evalScript: ${output.key = output.keys.shift()}
+      - tapOn: { id: "keypad-${output.key}" }
+- tapOn: ${CATEGORY}
+- scrollUntilVisible:
+    element: "Save expense"
+- tapOn: "Save expense"
+- assertVisible: "Saved ₹.*"

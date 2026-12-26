@@ -21,6 +21,7 @@ export function AmountKeypad({ onKey }: { onKey: (key: KeypadKey) => void }) {
           {row.map(key => (
             <Pressable
               key={key}
+              testID={`keypad-${key}`}
               accessibilityRole="button"
               accessibilityLabel={
                 key === 'backspace' ? 'Delete digit' : key === '.' ? 'Decimal point' : key

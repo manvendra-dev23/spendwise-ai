@@ -1,0 +1,23 @@
+appId: com.spendwiseai.app
+name: Refusing the microphone still leaves a way to add the expense by typing
+tags: [smoke]
+---
+- runFlow: subflows/fresh-start.yaml
+- tapOn: "Add expense by voice"
+# No prompt until the user tries to talk (the request comes with context)
+- assertVisible: "Hold to talk"
+- assertNotVisible: "Don.t allow"
+
+# First refusal: still on the voice screen, typing is one tap away
+- tapOn: { id: "hold-to-talk" }
+- tapOn: "Don.t allow"
+- assertVisible: "Type it instead"
+
+# Second refusal: Android blocks the prompt for good, the app explains
+- tapOn: { id: "hold-to-talk" }
+- tapOn: "Don.t allow"
+- assertVisible: "Microphone is turned off"
+- assertVisible: "Open Settings"
+- tapOn: "Type it instead"
+- assertVisible: "Add expense"
+- assertVisible: "Amount 0"

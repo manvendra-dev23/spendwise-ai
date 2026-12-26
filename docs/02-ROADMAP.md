@@ -110,7 +110,7 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [ ] Follow-up: Perfetto trace of the occasional 70–130 ms frame on tab switch and the chart-mount hitch (empty month → charts); try `detachInactiveScreens={false}` / keeping charts mounted, measured A/B
 
 ## Phase 6 — Testing & store prep (Weeks 9–10)
-- [ ] Maestro E2E flows for the critical paths
+- [x] Maestro E2E flows for the critical paths (`pnpm e2e`, Android emulator; 5 flows in `apps/mobile/.maestro/`)
 - [ ] Android upload keystore (`keytool`), signing config in `~/.gradle/gradle.properties` (never in git); **back up the keystore + passwords** in a password manager
 - [ ] Fastlane set up for both platforms: `fastlane android beta` → Play internal track, `fastlane ios beta` → TestFlight
 - [ ] Sentry source maps + dSYMs uploaded for release builds
