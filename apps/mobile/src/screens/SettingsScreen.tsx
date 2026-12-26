@@ -107,6 +107,8 @@ export function SettingsScreen() {
   const reminder = useSettingsStore(state => state.reminder);
   const setReminder = useSettingsStore(state => state.setReminder);
   const budgetAlerts = useSettingsStore(state => state.budgetAlerts);
+  const crashReports = useSettingsStore(state => state.crashReports);
+  const setCrashReports = useSettingsStore(state => state.setCrashReports);
   const setBudgetAlerts = useSettingsStore(state => state.setBudgetAlerts);
   const showSnackbar = useSnackbar(state => state.show);
   const appLock = useSettingsStore(state => state.appLock);
@@ -199,6 +201,13 @@ export function SettingsScreen() {
           }
           value={aiConsent}
           onChange={setAiConsent}
+        />
+        <View className="my-3 h-px bg-border" />
+        <SettingRow
+          title="Send crash reports"
+          subtitle="Technical details when the app crashes. Never your expenses or what you say."
+          value={crashReports}
+          onChange={setCrashReports}
         />
         {lockAvailable ? (
           <>

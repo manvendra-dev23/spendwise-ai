@@ -42,6 +42,9 @@ interface SettingsState {
   /** Notify at 80% / 100% of a budget. */
   budgetAlerts: boolean;
   setBudgetAlerts: (enabled: boolean) => void;
+  /** Send anonymous crash reports (Sentry, release builds). On by default, disclosed in the privacy policy. */
+  crashReports: boolean;
+  setCrashReports: (enabled: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -62,6 +65,8 @@ export const useSettingsStore = create<SettingsState>()(
       setReminder: reminder => set({ reminder }),
       budgetAlerts: true,
       setBudgetAlerts: budgetAlerts => set({ budgetAlerts }),
+      crashReports: true,
+      setCrashReports: crashReports => set({ crashReports }),
     }),
     { name: 'settings', version: 1, storage: createJSONStorage(() => mmkvStorage) },
   ),

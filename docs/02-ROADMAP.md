@@ -113,7 +113,8 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [x] Maestro E2E flows for the critical paths (`pnpm e2e`, Android emulator; 5 flows in `apps/mobile/.maestro/`)
 - [ ] Android upload keystore (`keytool`), signing config in `~/.gradle/gradle.properties` (never in git); **back up the keystore + passwords** in a password manager
 - [ ] Fastlane set up for both platforms: `fastlane android beta` → Play internal track, `fastlane ios beta` → TestFlight
-- [ ] Sentry source maps + dSYMs uploaded for release builds
+- [x] Sentry crash reporting in release builds (errors only, Settings switch, privacy filters)
+- [ ] Sentry source maps + dSYMs + R8 mapping uploaded at build time (needs an auth token on the build machine)
 - [ ] Privacy policy + support page on GitHub Pages
 - [ ] Store listing: screenshots, short/long description, feature graphic, keywords
 - [ ] Play: internal test → **closed test with 12+ testers for 14+ days** (recruit friends/classmates *before* this week)

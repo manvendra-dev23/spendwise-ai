@@ -8,6 +8,7 @@ nodeLinker: hoisted
 # Install scripts pnpm may run (everything else is blocked by default).
 allowBuilds:
   esbuild: true # drizzle-kit's bundler; downloads its platform binary
+  '@sentry/cli': true # uploads source maps / dSYMs at build time; downloads its platform binary
   workerd: true # Cloudflare's local Workers runtime (wrangler dev); downloads its platform binary
 
 # Local fixes to dependencies, re-applied on every install. Remove each once fixed upstream.

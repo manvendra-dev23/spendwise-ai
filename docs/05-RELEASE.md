@@ -57,6 +57,21 @@
 
 ---
 
+## 2b. Crash reporting (Sentry): what it collects
+
+Code: `apps/mobile/src/services/crashReporting.ts`. Release builds only; Settings → Privacy → "Send crash reports" (on by default) starts/stops the SDK.
+
+| Sent | Not sent |
+|---|---|
+| Error type, message and stack trace (JS and native) | Expenses, amounts, merchants, notes, transcripts |
+| Device model, OS version, app version/build, free memory/storage | Name, email, account (there are no accounts) |
+| Anonymous install ID + session start/end (crash-free rate) | IP address (see project setting below), screenshots, view hierarchy |
+| Breadcrumbs: app lifecycle (foreground/background), system events (connectivity, battery), network requests (URL without query string) | Console logs, taps, performance traces, session replay |
+
+**Sentry project settings** (Settings → Security & Privacy): turn on **Prevent Storing of IP Addresses**; keep **Data Scrubber** and **Use Default Scrubbers** on.
+
+For the store forms this is: *Crash logs* and *Diagnostics* (Play), *Crash Data* and *Other Diagnostic Data* (Apple); collected, not linked to the user, not used for tracking, user can opt out.
+
 ## 3. Build & release flow (React Native CLI)
 
 ### Android, one-time setup

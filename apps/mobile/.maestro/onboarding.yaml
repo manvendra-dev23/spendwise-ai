@@ -19,6 +19,10 @@ tags: [smoke]
 - assertVisible:
     text: "Read entries with AI"
     checked: false
+# Crash reports are on by default (disclosed in the privacy policy), with an off switch
+- assertVisible:
+    text: "Send crash reports"
+    checked: true
 - stopApp
 - launchApp
 - assertVisible: "Log your first expense"

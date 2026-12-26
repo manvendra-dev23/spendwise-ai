@@ -11,8 +11,16 @@ const DEV_API_URL = 'http://localhost:8787';
 /** Set to the URL `wrangler deploy` prints (or your custom domain). */
 const PROD_API_URL = 'https://spendwise-api.workers.dev';
 
+/**
+ * Sentry DSN: public by design (it only allows sending events to this project).
+ * Used by release builds only; see src/services/crashReporting.ts.
+ */
+const SENTRY_DSN =
+  'https://b119c0461b5a8dbd39f560d2c3042976@o4512669219356672.ingest.us.sentry.io/4512669222436864';
+
 export const config = {
   apiBaseUrl: __DEV__ ? DEV_API_URL : PROD_API_URL,
   appVersion: '0.0.1',
   speechLocale: 'en-IN',
+  sentryDsn: SENTRY_DSN as string,
 } as const;

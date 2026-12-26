@@ -1,4 +1,5 @@
 import React from 'react';
+import { reportError } from '../../services/crashReporting';
 
 interface ErrorBoundaryProps {
   /** What to show instead of the children; `retry` clears the error and renders them again. */
@@ -24,9 +25,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   override componentDidCatch(error: Error, info: React.ErrorInfo) {
-    // Crash reporting (Sentry) hooks in here in Phase 6. Only the message and
-    // component stack: never user data such as transcripts.
-    console.error('[ErrorBoundary]', error.message, info.componentStack);
+    // A caught error never reaches the global handler, so report it here.
+    // Only the error and component stack: never user data such as transcripts.
+    reportError(error, info.componentStack);
+    if (__DEV__) {
+      console.error('[ErrorBoundary]', error.message, info.componentStack);
+    }
   }
 
   retry = () => {
