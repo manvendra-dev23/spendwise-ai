@@ -1,6 +1,7 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+apply plugin: "io.sentry.android.gradle"
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -58,6 +59,37 @@ react {
 
     /* Autolinking */
     autolinkLibrariesWithApp()
+}
+
+/**
+ * Sentry build uploads for release builds: the JS source map (the SDK's
+ * sentry.gradle) and the R8 mapping (Sentry Android Gradle Plugin), so crash
+ * stack traces show real file names and lines. They need a Sentry auth token on
+ * the build machine (~/.sentryclirc or SENTRY_AUTH_TOKEN), never in the repo;
+ * without one, builds skip the uploads. Org/project: android/sentry.properties.
+ * See docs/05-RELEASE.md §2b.
+ */
+def hasSentryToken = System.getenv("SENTRY_AUTH_TOKEN") ||
+    new File(System.getProperty("user.home"), ".sentryclirc").exists()
+project.ext.sentryCli = [
+    // pnpm hoists every package to the repo root
+    modulesPaths: [file("../../../../node_modules").absolutePath],
+]
+apply from: "../../../../node_modules/@sentry/react-native/sentry.gradle"
+project.ext.shouldSentryAutoUploadGeneral = { -> hasSentryToken }
+
+sentry {
+    includeProguardMapping = hasSentryToken
+    autoUploadProguardMapping = hasSentryToken
+    // No NDK code of our own; third-party .so symbols (Hermes, Skia) are large.
+    uploadNativeSymbols = false
+    autoUploadNativeSymbols = false
+    includeNativeSources = false
+    includeSourceContext = false
+    // The SDK comes from @sentry/react-native; no build telemetry, no bytecode tracing.
+    autoInstallation { enabled = false }
+    tracingInstrumentation { enabled = false }
+    telemetry = false
 }
 
 /**

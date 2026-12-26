@@ -1,6 +1,7 @@
 const path = require('path');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 const { withNativeWind } = require('nativewind/metro');
+const { withSentryConfig } = require('@sentry/react-native/metro');
 
 const projectRoot = __dirname;
 const monorepoRoot = path.resolve(projectRoot, '../..');
@@ -26,7 +27,10 @@ const config = {
   },
 };
 
-module.exports = withNativeWind(
-  mergeConfig(getDefaultConfig(projectRoot), config),
-  { input: './global.css' },
+// Sentry adds a debug ID to each bundle and its source map, so uploaded maps
+// match crashes from that exact build. No component annotation (it would put
+// component names into touch breadcrumbs, which crashReporting.ts avoids).
+module.exports = withSentryConfig(
+  withNativeWind(mergeConfig(getDefaultConfig(projectRoot), config), { input: './global.css' }),
+  { annotateReactComponents: false },
 );

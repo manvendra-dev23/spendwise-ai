@@ -21,7 +21,7 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [x] ~~`react-native-config`~~ → a typed `src/config.ts` (the app holds no secrets; only the API URL differs per build)
 - [ ] Run on a **real Android phone** (USB debugging) and a **real iPhone** (Xcode → Personal Team)
 - [x] GitHub Actions: lint + typecheck + test on PRs
-- [ ] Sentry wired up (`npx @sentry/wizard -i reactNative`). Needs your free Sentry account + DSN
+- [x] Sentry wired up (done in Phase 6, set up by hand instead of the wizard; see Phase 6)
 - [x] `CLAUDE.md` / AI-tool conventions file (see [06-AI-TOOLS.md](06-AI-TOOLS.md))
 - [ ] Start a `docs/NATIVE-NOTES.md` file: every Xcode/Gradle/Pods error you hit and how you fixed it
 
@@ -114,7 +114,7 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [ ] Android upload keystore (`keytool`), signing config in `~/.gradle/gradle.properties` (never in git); **back up the keystore + passwords** in a password manager
 - [ ] Fastlane set up for both platforms: `fastlane android beta` → Play internal track, `fastlane ios beta` → TestFlight
 - [x] Sentry crash reporting in release builds (errors only, Settings switch, privacy filters)
-- [ ] Sentry source maps + dSYMs + R8 mapping uploaded at build time (needs an auth token on the build machine)
+- [x] Sentry source maps + dSYMs + R8 mapping uploaded by release builds (token in `~/.sentryclirc`; builds without it skip the upload)
 - [ ] Privacy policy + support page on GitHub Pages
 - [ ] Store listing: screenshots, short/long description, feature graphic, keywords
 - [ ] Play: internal test → **closed test with 12+ testers for 14+ days** (recruit friends/classmates *before* this week)

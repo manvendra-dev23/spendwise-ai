@@ -72,6 +72,25 @@ Code: `apps/mobile/src/services/crashReporting.ts`. Release builds only; Setting
 
 For the store forms this is: *Crash logs* and *Diagnostics* (Play), *Crash Data* and *Other Diagnostic Data* (Apple); collected, not linked to the user, not used for tracking, user can opt out.
 
+**Readable stack traces (build-time uploads).** Release builds upload what Sentry needs to turn minified/obfuscated frames back into file + line:
+
+| Platform | Uploaded | By |
+|---|---|---|
+| Both | JS source map (matched by debug ID, added by `withSentryConfig` in `metro.config.js`) | Android: `sentry.gradle`; iOS: `ios/scripts/bundle-react-native.sh` |
+| Android | R8 mapping (`mapping.txt`) | Sentry Android Gradle Plugin (`android/app/build.gradle`) |
+| iOS | dSYMs | Xcode phase "Upload Debug Symbols to Sentry" |
+
+They run only when the build machine has a Sentry auth token; otherwise the build succeeds and prints that it skipped them. Debug builds never upload. One-time setup on your Mac:
+
+1. Sentry → **Settings → Developer Settings → Organization Tokens** → *Create New Token* (name it e.g. `spendwise-builds`). Copy it once: Sentry won't show it again.
+2. Save it **outside the repo**, readable only by you:
+   ```bash
+   printf '[auth]\ntoken=%s\n' "$(pbpaste)" > ~/.sentryclirc && chmod 600 ~/.sentryclirc
+   ```
+   (Xcode builds started from the Xcode app don't see shell variables, so `~/.sentryclirc` is the reliable place; `SENTRY_AUTH_TOKEN` works for terminal/CI builds.)
+3. Org and project slugs are in `android/sentry.properties` and `ios/sentry.properties` (not secret).
+4. Check: `cd apps/mobile/android && ./gradlew assembleRelease`, then in Sentry → Project Settings → **Source Maps** (and **Debug Files** for the R8 mapping / dSYMs) a new upload appears.
+
 ## 3. Build & release flow (React Native CLI)
 
 ### Android, one-time setup
