@@ -1,0 +1,9 @@
+# Store credentials live outside the repo, next to the upload keystore (~/keys).
+# Override the paths with the environment variables below if yours differ.
+
+# Google Play: service-account JSON key (docs/05-RELEASE.md §3, "Fastlane").
+json_key_file(ENV.fetch('SPENDWISE_PLAY_JSON_KEY', File.expand_path('~/keys/spendwise-play-service-account.json')))
+package_name('com.spendwiseai.app')
+
+# App Store Connect: the API key is passed per lane (see the ios platform in the Fastfile).
+app_identifier('com.spendwiseai.app')

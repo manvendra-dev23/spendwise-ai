@@ -112,7 +112,9 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 ## Phase 6 — Testing & store prep (Weeks 9–10)
 - [x] Maestro E2E flows for the critical paths (`pnpm e2e`, Android emulator; 5 flows in `apps/mobile/.maestro/`)
 - [ ] Android upload keystore (`keytool`), signing config in `~/.gradle/gradle.properties` (never in git); **back up the keystore + passwords** in a password manager
-- [ ] Fastlane set up for both platforms: `fastlane android beta` → Play internal track, `fastlane ios beta` → TestFlight
+- [x] Fastlane set up (`pnpm fastlane android build | beta | promote`, `ios build | beta`) + `pnpm bump` keeps the version in step across Gradle, Xcode and `config.ts`; `android build` verified (signed AAB)
+- [ ] **You:** Play service-account JSON key in `~/keys/` and the first AAB uploaded by hand (docs/05-RELEASE.md §3 "Fastlane"), then `pnpm fastlane android beta`
+- [ ] iOS lanes run for real once the Apple account exists (App Store Connect API key)
 - [x] Sentry crash reporting in release builds (errors only, Settings switch, privacy filters)
 - [x] Sentry source maps + dSYMs + R8 mapping uploaded by release builds (token in `~/.sentryclirc`; builds without it skip the upload)
 - [x] Privacy policy + support page written (`site/`, deployed by GitHub Actions; linked in Settings → About)
@@ -127,7 +129,7 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 ## Phase 7 — Launch (Weeks 11–12)
 - [ ] Apply for Play production access, then roll out in stages (20% → 100%)
 - [ ] Submit for App Store review
-- [ ] Release checklist written down (version bump → build → test release build → upload), so hotfixes are quick (no OTA in v1)
+- [x] Release checklist written down (version bump → build → test release build → upload), so hotfixes are quick (no OTA in v1): docs/05-RELEASE.md §3 "A release, step by step"
 - [ ] Add store links + demo GIF to the README and resume
 
 ## Phase 8 — Stretch (after launch; pick 1–2 for interview "depth")

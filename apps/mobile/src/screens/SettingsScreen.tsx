@@ -327,7 +327,9 @@ export function SettingsScreen() {
         <LinkRow icon={ShieldCheck} label="Privacy policy" url={config.privacyPolicyUrl} />
         <View className="h-px bg-border" />
         <LinkRow icon={LifeBuoy} label="Help & support" url={config.supportUrl} />
-        <Text className="mt-2 text-[13px] text-muted">SpendWise AI {config.appVersion}</Text>
+        <Text className="mt-2 text-[13px] text-muted">
+          SpendWise AI {config.appVersion} ({config.appBuild})
+        </Text>
       </Card>
 
       <Card>

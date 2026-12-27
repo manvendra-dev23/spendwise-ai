@@ -1,0 +1,141 @@
+# SpendWise AI release lanes. Run from the repo root:
+#   pnpm fastlane android build                 signed AAB, nothing uploaded
+#   pnpm fastlane android beta                  build + upload to Play internal testing
+#   pnpm fastlane android promote to:alpha      internal → closed testing
+#   pnpm fastlane ios beta                      build + upload to TestFlight (needs the Apple account)
+#
+# Versions come from `pnpm bump` (scripts/version.js); bump and commit first.
+# Release builds upload Sentry source maps / R8 mapping / dSYMs on their own when
+# ~/.sentryclirc exists (see CLAUDE.md), so the lanes don't call Sentry.
+# Setup and credentials: docs/05-RELEASE.md §3 "Fastlane".
+
+require 'json'
+require 'shellwords'
+
+opt_out_usage # no usage metrics to fastlane
+default_platform(:android)
+
+# Lane code and `sh` run inside fastlane/, actions run in apps/mobile.
+def app_version
+  JSON.parse(sh('node', '../scripts/version.js', 'json', log: false))
+end
+
+def require_clean_git(options)
+  return if options[:allow_dirty]
+
+  ensure_git_status_clean(show_uncommitted_changes: true)
+end
+
+platform :android do
+  desc 'Signed release AAB (upload key from ~/.gradle/gradle.properties); nothing is uploaded'
+  lane :build do
+    app = app_version
+    gradle(project_dir: 'android', task: 'bundle', build_type: 'Release')
+    aab = lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH]
+    UI.success("SpendWise AI #{app['version']} (#{app['build']}): #{aab}")
+    aab
+  end
+
+  desc 'Build and upload to a Play testing track. Options: track:internal|alpha|beta, status:completed|draft, allow_dirty:true'
+  lane :beta do |options|
+    track = options.fetch(:track, 'internal')
+    UI.user_error!('Production goes through Play Console, not this lane') if track == 'production'
+
+    require_clean_git(options)
+    validate_play_store_json_key(json_key: CredentialsManager::AppfileConfig.try_fetch_value(:json_key_file))
+
+    # Play rejects a versionCode it has seen on any track; check before a long build.
+    app = app_version
+    used = %w[internal alpha beta production].flat_map do |t|
+      google_play_track_version_codes(track: t)
+    rescue StandardError
+      [] # track not set up yet
+    end
+    if used.any? && app['build'] <= used.max
+      UI.user_error!("Build #{app['build']} is not above Play's highest versionCode (#{used.max}). Run `pnpm bump build` (or patch/minor), commit, then retry.")
+    end
+
+    aab = build
+    upload_to_play_store(
+      track: track,
+      aab: aab,
+      # A new app stays a "draft app" on Play until its first release is reviewed;
+      # until then the API only accepts draft releases: pass status:draft and roll out in Play Console.
+      release_status: options.fetch(:status, 'completed'),
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+    UI.success("Uploaded #{app['version']} (#{app['build']}) to #{track}")
+  end
+
+  desc 'Promote the newest build of a track. Options: from:internal, to:alpha|beta, status:completed|draft'
+  lane :promote do |options|
+    from = options.fetch(:from, 'internal')
+    to = options[:to] || UI.user_error!('Pass to:alpha (closed testing) or to:beta (open testing)')
+    UI.user_error!('Production goes through Play Console, not this lane') if to == 'production'
+
+    code = google_play_track_version_codes(track: from).max || UI.user_error!("Track #{from} has no builds")
+    upload_to_play_store(
+      track: from,
+      track_promote_to: to,
+      version_code: code,
+      track_promote_release_status: options.fetch(:status, 'completed'),
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+    UI.success("Build #{code}: #{from} → #{to}")
+  end
+end
+
+# Written ahead of the Apple Developer account and not run yet: expect to adjust
+# signing on the first real run.
+platform :ios do
+  # App Store Connect API key (Users and Access → Integrations → App Store Connect API).
+  def asc_key
+    names = %w[SPENDWISE_ASC_KEY_ID SPENDWISE_ASC_ISSUER_ID SPENDWISE_ASC_KEY_PATH]
+    missing = names.reject { |name| ENV[name] }
+    UI.user_error!("Set #{missing.join(', ')} (the .p8 key file lives in ~/keys)") if missing.any?
+    {
+      key_id: ENV['SPENDWISE_ASC_KEY_ID'],
+      issuer_id: ENV['SPENDWISE_ASC_ISSUER_ID'],
+      key_filepath: File.expand_path(ENV['SPENDWISE_ASC_KEY_PATH']),
+    }
+  end
+
+  desc 'Signed App Store IPA (automatic signing; profiles fetched with the API key); nothing is uploaded'
+  lane :build do
+    app = app_version
+    key = asc_key
+    app_store_connect_api_key(**key)
+    build_app(
+      workspace: 'ios/SpendWiseAI.xcworkspace',
+      scheme: 'SpendWiseAI',
+      configuration: 'Release',
+      export_method: 'app-store',
+      output_directory: 'build/fastlane',
+      clean: true,
+      xcargs: [
+        '-allowProvisioningUpdates',
+        "-authenticationKeyPath #{key[:key_filepath].shellescape}",
+        "-authenticationKeyID #{key[:key_id]}",
+        "-authenticationKeyIssuerID #{key[:issuer_id]}",
+      ].join(' '),
+    )
+    UI.success("SpendWise AI #{app['version']} (#{app['build']}): #{lane_context[SharedValues::IPA_OUTPUT_PATH]}")
+    lane_context[SharedValues::IPA_OUTPUT_PATH]
+  end
+
+  desc 'Build and upload to TestFlight. Options: allow_dirty:true'
+  lane :beta do |options|
+    require_clean_git(options)
+    ipa = build
+    upload_to_testflight(ipa: ipa, skip_waiting_for_build_processing: true)
+  end
+end

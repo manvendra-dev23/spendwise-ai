@@ -1,6 +1,8 @@
 module.exports = {
   root: true,
   extends: '@react-native',
+  // Fastlane's gems (bundle install) ship their own JS.
+  ignorePatterns: ['vendor/'],
   overrides: [
     {
       files: ['*.ts', '*.tsx'],

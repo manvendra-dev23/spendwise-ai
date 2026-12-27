@@ -24,8 +24,9 @@ tags: [smoke]
     text: "Send crash reports"
     checked: true
 # Privacy policy and support are reachable in the app (Play requires the policy in-app)
+# Version line, e.g. "SpendWise AI 1.0 (1)" (a regex, so `pnpm bump` doesn't break it)
 - scrollUntilVisible:
-    element: "SpendWise AI 1.0"
+    element: 'SpendWise AI \d+(\.\d+)* \(\d+\)'
 - assertVisible: "Privacy policy"
 - assertVisible: "Help & support"
 - stopApp

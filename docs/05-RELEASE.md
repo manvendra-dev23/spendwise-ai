@@ -137,19 +137,43 @@ npx react-native run-android --mode release
 3. Organizer → **Distribute App** → App Store Connect → upload → it appears in TestFlight after processing.
 4. App Store Connect → choose the build → fill in the listing → **Submit for Review**.
 
-### Automate it with Fastlane (Phase 6)
-```bash
-cd apps/mobile && bundle exec fastlane init   # once per platform folder
-# Example lanes:
-#   android beta     → gradle(task: "bundle", build_type: "Release") + upload_to_play_store(track: "internal")
-#   ios beta         → increment_build_number + build_app(scheme: "SpendWiseAI") + upload_to_testflight
-#   ios release      → deliver (metadata + screenshots + submit)
-```
+### Fastlane (set up in Phase 6)
+Lanes live in `apps/mobile/fastlane/Fastfile`; run them from the repo root with `pnpm fastlane …`.
 
-**Versioning (you manage it yourself):**
+| Command | What it does |
+|---|---|
+| `pnpm bump patch` (or `minor`, `major`, `build`, `1.4.0`) | Sets the version in `build.gradle`, the Xcode project and `config.ts` at once; the build number goes up on every bump |
+| `pnpm bump` | Shows the current version; fails if the three files disagree (a unit test checks that too) |
+| `pnpm fastlane android build` | Signed release AAB (upload key), nothing uploaded |
+| `pnpm fastlane android beta` | Refuses uncommitted changes and a versionCode Play has already seen, builds, uploads to **internal testing** |
+| `pnpm fastlane android beta track:alpha` | Same, straight to closed testing (`alpha`); `beta` = open testing |
+| `pnpm fastlane android promote to:alpha` | Moves the newest internal build to closed testing without rebuilding |
+| `pnpm fastlane ios beta` | Archive + TestFlight upload (written, not run yet: needs the Apple account) |
+
+Production is deliberately not a lane: promote to production in Play Console, where the staged rollout percentage is set. Release builds upload Sentry source maps / R8 mapping / dSYMs on their own (see §2b); `SENTRY_DISABLE_AUTO_UPLOAD=true` skips that for a test build.
+
+**One-time setup**
+```bash
+cd apps/mobile && bundle install     # Fastlane 2.243 into apps/mobile/vendor/bundle (gitignored)
+```
+- **Play service account** (after the developer account and the app exist in Play Console):
+  1. Google Cloud console → new project (e.g. `spendwise-release`) → enable the **Google Play Android Developer API**.
+  2. IAM & Admin → Service accounts → create one (no Cloud roles needed) → Keys → **Add key → JSON**.
+  3. Save it as `~/keys/spendwise-play-service-account.json`, then `chmod 600` it. It's a password: never in the repo (`.gitignore` also blocks `google-play-service-account*.json`). Another path: `SPENDWISE_PLAY_JSON_KEY=/path/key.json`.
+  4. Play Console → Users and permissions → **Invite new users** → the service account's email → app permissions for SpendWise AI: *Release apps to testing tracks* (add *Release to production* only if you ever want the API to do it).
+  5. Check it: `cd apps/mobile && bundle exec fastlane run validate_play_store_json_key`.
+- **First upload by hand:** Play's API can't create an app or its first release. Create the app in Play Console, upload the first AAB from `pnpm fastlane android build` to Internal testing in the browser, and finish the app setup there. Until the app has passed its first review it's a *draft app* and the API only accepts draft releases: use `pnpm fastlane android beta status:draft` and press **Roll out** in Play Console.
+- **App Store Connect API key** (once the Apple account exists): Users and Access → Integrations → App Store Connect API → generate a key with the *App Manager* role → download the `.p8` (only possible once) to `~/keys/`, then export `SPENDWISE_ASC_KEY_ID`, `SPENDWISE_ASC_ISSUER_ID` and `SPENDWISE_ASC_KEY_PATH` (e.g. in `~/.zshrc`). Expect to adjust the signing settings on the first run.
+
+**A release, step by step**
+1. `pnpm bump patch` (or `minor` / `build`) → commit the three files → `git tag v1.0.1`.
+2. `pnpm fastlane android build`, then install that version on a real phone (`pnpm e2e` covers the emulator side).
+3. `pnpm fastlane android beta` → internal testers get it in minutes; `promote to:alpha` when it's good.
+
+**Versioning:**
 - Android: `versionName` (user-facing, e.g. 1.2.0) and `versionCode` (integer that **must increase** with every upload) in `android/app/build.gradle`.
 - iOS: `MARKETING_VERSION` (1.2.0) and `CURRENT_PROJECT_VERSION` (build number, must increase) in Xcode build settings.
-- Keep them in step with a Fastlane lane or a small script, and tag git (`v1.2.0`) on each release.
+- Both, plus `appVersion` / `appBuild` in `src/config.ts` (Settings → About shows "SpendWise AI 1.0 (1)"), are set together by `pnpm bump`. One build number for both stores keeps a Sentry release (`com.spendwiseai.app@1.0+1`) the same build everywhere.
 
 **OTA updates:** none in v1. Every fix goes through a store build (Play reviews usually take hours to a day; Apple ~1 day). If you add OTA later (self-hosted hot-updater, or EAS Update, which also works in CLI apps), remember: it can only change JS and assets, never native code or permissions, and it must not change the app's core purpose.
 

@@ -23,8 +23,9 @@ const SENTRY_DSN =
 
 export const config = {
   apiBaseUrl: __DEV__ ? DEV_API_URL : PROD_API_URL,
-  /** Keep in step with versionName (android/app/build.gradle) and MARKETING_VERSION (Xcode). */
+  /** Set by `pnpm bump` with versionName/versionCode and MARKETING_VERSION/CURRENT_PROJECT_VERSION; don't edit by hand. */
   appVersion: '1.0',
+  appBuild: 1,
   speechLocale: 'en-IN',
   sentryDsn: SENTRY_DSN as string,
   /** Public pages on GitHub Pages (source: site/ in the repo). */
