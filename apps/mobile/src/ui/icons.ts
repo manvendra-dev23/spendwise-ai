@@ -19,10 +19,12 @@ export { default as Clapperboard } from 'lucide-react-native/icons/clapperboard'
 export { default as CloudOff } from 'lucide-react-native/icons/cloud-off';
 export { default as Delete } from 'lucide-react-native/icons/delete';
 export { default as Download } from 'lucide-react-native/icons/download';
+export { default as ExternalLink } from 'lucide-react-native/icons/external-link';
 export { default as Gift } from 'lucide-react-native/icons/gift';
 export { default as GraduationCap } from 'lucide-react-native/icons/graduation-cap';
 export { default as HeartPulse } from 'lucide-react-native/icons/heart-pulse';
 export { default as House } from 'lucide-react-native/icons/house';
+export { default as LifeBuoy } from 'lucide-react-native/icons/life-buoy';
 export { default as Lightbulb } from 'lucide-react-native/icons/lightbulb';
 export { default as Lock } from 'lucide-react-native/icons/lock';
 export { default as Mic } from 'lucide-react-native/icons/mic';

@@ -71,16 +71,18 @@ react {
  */
 def hasSentryToken = System.getenv("SENTRY_AUTH_TOKEN") ||
     new File(System.getProperty("user.home"), ".sentryclirc").exists()
+// SENTRY_DISABLE_AUTO_UPLOAD=true skips the uploads for one build, token or not.
+def sentryUpload = hasSentryToken && System.getenv("SENTRY_DISABLE_AUTO_UPLOAD") != "true"
 project.ext.sentryCli = [
     // pnpm hoists every package to the repo root
     modulesPaths: [file("../../../../node_modules").absolutePath],
 ]
 apply from: "../../../../node_modules/@sentry/react-native/sentry.gradle"
-project.ext.shouldSentryAutoUploadGeneral = { -> hasSentryToken }
+project.ext.shouldSentryAutoUploadGeneral = { -> sentryUpload }
 
 sentry {
-    includeProguardMapping = hasSentryToken
-    autoUploadProguardMapping = hasSentryToken
+    includeProguardMapping = sentryUpload
+    autoUploadProguardMapping = sentryUpload
     // No NDK code of our own; third-party .so symbols (Hermes, Skia) are large.
     uploadNativeSymbols = false
     autoUploadNativeSymbols = false

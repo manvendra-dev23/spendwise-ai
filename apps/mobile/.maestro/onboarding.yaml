@@ -23,6 +23,11 @@ tags: [smoke]
 - assertVisible:
     text: "Send crash reports"
     checked: true
+# Privacy policy and support are reachable in the app (Play requires the policy in-app)
+- scrollUntilVisible:
+    element: "SpendWise AI 1.0"
+- assertVisible: "Privacy policy"
+- assertVisible: "Help & support"
 - stopApp
 - launchApp
 - assertVisible: "Log your first expense"

@@ -136,7 +136,7 @@ export function OnboardingScreen() {
           <View className="mt-5 gap-3">
             {[
               'Only the text of what you said, plus today’s date and your currency. Your voice recording never reaches our server.',
-              'We don’t store or log it. Google processes it under its Gemini API terms.',
+              'We don’t store or log it. Google may keep it to improve its AI, and people at Google may read it, so avoid saying things like account numbers.',
               'Your expenses themselves never leave your phone.',
               'Say no and entries are read on your phone instead (a bit less accurate). You can change this in Settings.',
               'Turning your voice into text is done separately by your phone’s built-in speech service (Apple or Google).',

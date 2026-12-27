@@ -11,6 +11,9 @@ const DEV_API_URL = 'http://localhost:8787';
 /** Set to the URL `wrangler deploy` prints (or your custom domain). */
 const PROD_API_URL = 'https://spendwise-api.workers.dev';
 
+/** GitHub Pages site (privacy policy + support), deployed from site/ by .github/workflows/pages.yml. */
+const SITE_URL = 'https://manvendra-dev23.github.io/spendwise-ai/';
+
 /**
  * Sentry DSN: public by design (it only allows sending events to this project).
  * Used by release builds only; see src/services/crashReporting.ts.
@@ -20,7 +23,11 @@ const SENTRY_DSN =
 
 export const config = {
   apiBaseUrl: __DEV__ ? DEV_API_URL : PROD_API_URL,
-  appVersion: '0.0.1',
+  /** Keep in step with versionName (android/app/build.gradle) and MARKETING_VERSION (Xcode). */
+  appVersion: '1.0',
   speechLocale: 'en-IN',
   sentryDsn: SENTRY_DSN as string,
+  /** Public pages on GitHub Pages (source: site/ in the repo). */
+  privacyPolicyUrl: `${SITE_URL}privacy.html`,
+  supportUrl: SITE_URL,
 } as const;

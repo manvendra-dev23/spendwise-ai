@@ -26,8 +26,10 @@
 ### Both stores
 - [ ] App name (check that it isn't already taken or trademarked; "SpendWise" may exist, so consider a unique name like "SpendWise AI – Voice Expense")
 - [ ] App icon 1024×1024 (no transparency on iOS), splash screen
-- [ ] **Privacy policy URL** (host free on GitHub Pages). It must mention: the microphone, speech recognition, that transcripts are sent to an AI provider (name it), Sentry crash data, local storage, how to delete data, and a contact email
-- [ ] Support URL / email
+- [x] **Privacy policy URL**: `site/privacy.html` → https://manvendra-dev23.github.io/spendwise-ai/privacy.html (support page: `site/index.html`). Covers the microphone, speech recognition, transcripts sent to Gemini (with Google's free-tier data use), Sentry, local storage, deletion and contact. In-app: Settings → About
+- [ ] **Developer name in the policy:** `site/privacy.html` ("Who we are") says "an independent developer". Once the Play Console developer name is chosen, put the same name there (Play checks that the policy names the developer in the listing)
+- [ ] **Gemini free tier and regions:** Google's Gemini API terms allow only *paid* services for apps offered in the **EEA, Switzerland and the UK**. While on the free key, exclude those countries in Play Console (Production → Countries/regions) and App Store Connect (Pricing and Availability), or move the Worker to a paid Gemini key first (then update `site/privacy.html` §3 and the onboarding consent text, which describe free-tier data use)
+- [ ] Support URL: https://manvendra-dev23.github.io/spendwise-ai/ (live once the contact email is filled in)
 - [ ] Screenshots (see below), short + long description, keywords, category = **Finance**
 - [ ] Content/age rating questionnaire
 - [ ] Demo video (optional, recommended)

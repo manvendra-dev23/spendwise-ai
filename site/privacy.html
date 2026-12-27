@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy · SpendWise AI</title>
+  <meta name="description" content="How SpendWise AI handles your data: expenses stay on your phone; optional AI reading sends only the text of what you say.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">SpendWise AI</a>
+    <nav><a href="./">Support</a><a href="privacy.html" aria-current="page">Privacy</a></nav>
+  </header>
+
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Effective 27 December 2026</p>
+
+    <section class="summary" aria-labelledby="summary">
+      <h2 id="summary">The short version</h2>
+      <ul>
+        <li><strong>Your expenses stay on your phone.</strong> There is no account and no cloud copy kept by us.</li>
+        <li><strong>AI reading is optional.</strong> If you allow it, only the <em>text</em> of what you say is sent to be understood, then forgotten by our server. Your voice recording never reaches us.</li>
+        <li><strong>Anonymous crash reports</strong> help us fix bugs. You can turn them off.</li>
+        <li><strong>No ads, no tracking, no selling of data.</strong></li>
+      </ul>
+    </section>
+
+    <h2>Who we are</h2>
+    <p>SpendWise AI (“the app”, “we”, “us”) is an expense tracker made by an independent developer. Questions about this policy: <a href="mailto:manvendra.dev23@gmail.com">manvendra.dev23@gmail.com</a>.</p>
+
+    <h2>1. Data stored on your phone</h2>
+    <p>Everything you record is stored only in the app’s private storage on your phone:</p>
+    <ul>
+      <li>Expenses: amount, currency, category, merchant, note, payment method, date and time, and whether you added it by voice or by typing. For voice entries, the text of what you said is kept with the expense so you can check it.</li>
+      <li>Budgets and app settings (for example theme, reminder time, and your AI and crash-report choices).</li>
+      <li>A random installation ID, kept in the phone’s secure storage (Keychain / Keystore), used only to talk to our server (section 3).</li>
+    </ul>
+    <p>We cannot see this data. On Android the app opts out of system backups. On iPhone, your own iCloud or computer backup may include the app’s data, as with most apps; that backup belongs to your Apple account.</p>
+
+    <h2>2. Your voice</h2>
+    <p>The app uses the microphone only while you hold (or tap) the talk button. Turning speech into text is done by your phone’s built-in speech service: Apple’s Speech framework on iPhone, and the speech recognition service on your Android phone (usually Google’s). Depending on your phone, the audio is processed on the device or by Apple or Google under their own privacy policies. <strong>We never receive or store audio.</strong></p>
+
+    <h2>3. Reading entries with AI (optional)</h2>
+    <p>During setup we ask whether you want AI to read your entries. You can change this any time in <em>Settings → Privacy → Read entries with AI</em>.</p>
+    <p><strong>If you allow it,</strong> each time you add an expense by voice the app sends to our server:</p>
+    <ul>
+      <li>the text of what you said (at most 500 characters),</li>
+      <li>your current date, time and time zone, currency and language setting (so “yesterday” and “500” are understood correctly),</li>
+      <li>a sign-in token linked to the random installation ID (to prevent abuse).</li>
+    </ul>
+    <p>To get that token, the app registers once with the installation ID, the platform (Android or iOS) and the app version. The server doesn’t store them: the token itself carries the ID and expires after 30 days.</p>
+    <p>Our server runs on Cloudflare Workers. It passes the text to Google’s Gemini API, which returns the amount, category, merchant and date, and the result is sent back to your phone. <strong>Our server does not store the text or the result.</strong> It keeps short technical logs without any content (request time, status, duration, number of expenses found) for up to 7 days. To limit abuse, it briefly counts requests per installation ID, and per IP address when a phone first registers; these counts are not stored.</p>
+    <p><strong>Google:</strong> the text is processed by Google under the <a href="https://ai.google.dev/gemini-api/terms">Gemini API Additional Terms</a>. While we use Google’s free tier, Google may use the text it receives to provide and improve its products, and human reviewers at Google may read it. Google receives it from our server, not from your phone, without your installation ID or IP address. For this reason, avoid saying things you would not want a third party to read (for example account numbers).</p>
+    <p><strong>If you don’t allow it,</strong> nothing is sent: entries are read on your phone by a simpler built-in reader, and you can check and correct them before saving.</p>
+
+    <h2>4. Crash reports</h2>
+    <p>If the app crashes or hits an unexpected error, it sends a crash report to <a href="https://sentry.io/privacy/">Sentry</a> (Functional Software, Inc., servers in the United States). You can turn this off in <em>Settings → Privacy → Send crash reports</em>.</p>
+    <p>A crash report contains the error and where in the app’s code it happened, the app version, phone model, operating system version, free memory and storage, an anonymous Sentry installation ID, and a short list of technical events before the crash (for example the app going to the background or a network request to our server, without its content). It does <strong>not</strong> contain your expenses, amounts, notes, what you said, screenshots, or your name. We ask Sentry not to store IP addresses. Crash reports are deleted automatically, at the latest after 90 days.</p>
+
+    <h2>5. Notifications, app lock and export</h2>
+    <ul>
+      <li><strong>Notifications</strong> (daily reminder, budget alerts) are created on your phone. No notification service or server is involved.</li>
+      <li><strong>App lock</strong> uses Face ID, fingerprint or your device passcode through the operating system. The app never sees your biometric data.</li>
+      <li><strong>Export as CSV</strong> creates a file on your phone and opens the share sheet. Where it goes next is your choice.</li>
+    </ul>
+
+    <h2>6. Permissions</h2>
+    <ul>
+      <li><strong>Microphone</strong> and, on iPhone, <strong>Speech Recognition</strong>: to add expenses by voice. Optional; typing always works.</li>
+      <li><strong>Notifications</strong>: reminders and budget alerts. Optional.</li>
+      <li><strong>Face ID / biometrics</strong>: only if you turn on app lock.</li>
+      <li><strong>Internet</strong>: AI reading and crash reports, as described above.</li>
+    </ul>
+
+    <h2>7. What we don’t do</h2>
+    <p>We don’t show ads, sell or rent data, use advertising IDs, track you across other apps or websites, use analytics SDKs, or create user profiles. We don’t ask for your name, email or phone number.</p>
+
+    <h2>8. Keeping and deleting your data</h2>
+    <ul>
+      <li>Data on your phone stays until you delete it. <em>Settings → Your data → Delete all data</em> erases every expense, budget and setting and resets the installation ID. Uninstalling the app also removes its data.</li>
+      <li>Our server keeps no content to delete. Its content-free logs expire after 7 days.</li>
+      <li>Crash reports expire within 90 days. Because they carry no name or contact details, we usually can’t tell which ones are yours; if you want them removed, write to us and we’ll help where we can.</li>
+    </ul>
+
+    <h2>9. Your rights</h2>
+    <p>Depending on where you live (for example under India’s Digital Personal Data Protection Act, 2023), you may have rights to access, correct or erase personal data and to withdraw consent. Most of your data never leaves your phone, so you control it directly in the app. You can withdraw consent for AI reading or crash reports at any time in Settings; this stops future sending. For anything else, contact us at the address above.</p>
+
+    <h2>10. Where data is processed</h2>
+    <p>Our server runs on Cloudflare’s global network, Google processes AI requests in its data centres, and Sentry stores crash reports in the United States. Data sent over the network is encrypted in transit (HTTPS).</p>
+
+    <h2>11. Children</h2>
+    <p>The app is not directed at children under 13, and we don’t knowingly collect data from them.</p>
+
+    <h2>12. Changes to this policy</h2>
+    <p>If we change how data is handled, we will update this page and its effective date. For significant changes (for example sending new kinds of data), we will tell you in the app before they apply.</p>
+
+    <h2>Contact</h2>
+    <p><a href="mailto:manvendra.dev23@gmail.com">manvendra.dev23@gmail.com</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <a href="./">Support</a> · <a href="privacy.html">Privacy Policy</a>
+  </footer>
+</body>
+</html>

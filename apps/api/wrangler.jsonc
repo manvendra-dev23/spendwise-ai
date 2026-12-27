@@ -7,7 +7,10 @@
   "name": "spendwise-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "observability": { "enabled": true },
+  // Logs: only our own console lines (no bodies, no transcripts). Cloudflare's
+  // automatic invocation logs (request metadata such as IP and location) are off,
+  // which the privacy policy relies on (site/privacy.html, section 3).
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "vars": {
     "ENVIRONMENT": "production",
     // Swappable without a code change; must be a Gemini 3+ model (we send thinkingLevel).

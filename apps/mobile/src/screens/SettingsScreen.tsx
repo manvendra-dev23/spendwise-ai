@@ -1,7 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, Switch, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronRight, Download, Target, Trash2 } from '../ui/icons';
+import {
+  ChevronRight,
+  Download,
+  ExternalLink,
+  LifeBuoy,
+  ShieldCheck,
+  Target,
+  Trash2,
+} from '../ui/icons';
+import type { LucideIcon } from '../ui/icons';
+import { config } from '../config';
 import { CategoryIcon } from '../features/expenses/components/CategoryIcon';
 import { useEraseAllData, useExportCsv } from '../features/data/hooks';
 import { useCategories } from '../features/expenses/hooks';
@@ -63,6 +73,25 @@ function Segmented<T extends string>({
         );
       })}
     </View>
+  );
+}
+
+/** Opens a page in the browser (privacy policy, support). */
+function LinkRow({ icon: Icon, label, url }: { icon: LucideIcon; label: string; url: string }) {
+  const { palette } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint="Opens in your browser"
+      onPress={() => {
+        Linking.openURL(url).catch(() => {});
+      }}
+      className="flex-row items-center gap-3 py-2.5 active:opacity-60"
+    >
+      <Icon size={20} color={palette.foreground} />
+      <Text className="flex-1 text-[15px] text-foreground">{label}</Text>
+      <ExternalLink size={16} color={palette.muted} />
+    </Pressable>
   );
 }
 
@@ -291,6 +320,14 @@ export function SettingsScreen() {
           <Trash2 size={20} color={palette.danger} />
           <Text className="flex-1 text-[15px] text-danger">Delete all data</Text>
         </Pressable>
+      </Card>
+
+      <Card className="gap-1">
+        <SectionLabel>About</SectionLabel>
+        <LinkRow icon={ShieldCheck} label="Privacy policy" url={config.privacyPolicyUrl} />
+        <View className="h-px bg-border" />
+        <LinkRow icon={LifeBuoy} label="Help & support" url={config.supportUrl} />
+        <Text className="mt-2 text-[13px] text-muted">SpendWise AI {config.appVersion}</Text>
       </Card>
 
       <Card>

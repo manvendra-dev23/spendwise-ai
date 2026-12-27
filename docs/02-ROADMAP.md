@@ -115,7 +115,9 @@ A realistic plan is **~11–13 weeks part-time** (the CLI adds about a week of n
 - [ ] Fastlane set up for both platforms: `fastlane android beta` → Play internal track, `fastlane ios beta` → TestFlight
 - [x] Sentry crash reporting in release builds (errors only, Settings switch, privacy filters)
 - [x] Sentry source maps + dSYMs + R8 mapping uploaded by release builds (token in `~/.sentryclirc`; builds without it skip the upload)
-- [ ] Privacy policy + support page on GitHub Pages
+- [x] Privacy policy + support page written (`site/`, deployed by GitHub Actions; linked in Settings → About)
+- [x] Contact email filled in (manvendra.dev23@gmail.com)
+- [ ] Pages enabled → policy live at https://manvendra-dev23.github.io/spendwise-ai/privacy.html
 - [ ] Store listing: screenshots, short/long description, feature graphic, keywords
 - [ ] Play: internal test → **closed test with 12+ testers for 14+ days** (recruit friends/classmates *before* this week)
 - [ ] iOS: TestFlight internal → external beta
